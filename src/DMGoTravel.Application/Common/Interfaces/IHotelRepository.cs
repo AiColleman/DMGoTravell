@@ -10,6 +10,7 @@ public interface IHotelRepository
     Task<(IReadOnlyList<Hotel> Items, int Total)> ListAdminAsync(int page, int pageSize, CancellationToken cancellationToken = default);
     Task<Hotel?> GetByPublicIdAsync(Guid publicId, CancellationToken cancellationToken = default);
     Task<Hotel?> GetByIdAsync(long id, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Hotel>> GetActiveByIdsAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken = default);
     Task<bool> ExistsActiveWithNormalizedKeyAsync(string normalizedKey, long? excludeId = null, CancellationToken cancellationToken = default);
     Task AddHotelAsync(Hotel hotel, CancellationToken cancellationToken = default);
 

@@ -20,8 +20,6 @@ public sealed class AdminReservationRepository : IAdminReservationRepository
     {
         var query = _db.Reservations
             .AsNoTracking()
-            .Include(r => r.OfferSnapshot)
-            .Include(r => r.LodgingSnapshot)
             .AsQueryable();
 
         if (filter.Status.HasValue)
@@ -63,6 +61,9 @@ public sealed class AdminReservationRepository : IAdminReservationRepository
         var total = await query.CountAsync(cancellationToken);
 
         var reservations = await query
+            .Include(r => r.OfferSnapshot)
+            .Include(r => r.LodgingSnapshot)
+            .AsSplitQuery()
             .OrderByDescending(r => r.CreatedAtUtc)
             .ThenByDescending(r => r.Id)
             .Skip((filter.Page - 1) * filter.PageSize)

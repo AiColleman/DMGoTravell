@@ -58,11 +58,7 @@ public sealed class ListReservationsQueryHandler : IRequestHandler<ListReservati
             request.PageSize,
             cancellationToken);
 
-        var dtos = new List<ReservationDto>(items.Count);
-        foreach (var reservation in items)
-        {
-            dtos.Add(await _dtoFactory.CreateAsync(reservation, cancellationToken));
-        }
+        var dtos = await _dtoFactory.CreateBatchAsync(items, cancellationToken);
 
         return new ReservationPageDto(
             request.Page,

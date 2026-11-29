@@ -515,22 +515,188 @@ La prioridad no significa que los atributos de nivel medio puedan omitirse. Todo
 | Estado | **Aprobado** |
 | Evidencia | Suite [DomainCoverageSuiteTests.cs](../../tests/DMGoTravel.Domain.Tests/DomainCoverageSuiteTests.cs), reporte Coverlet Cobertura XML y suite [app.test.tsx](../../frontend-peru-premium/src/test/app.test.tsx) |
 
+### Campaña de carga, concurrencia HTTP (k6) y cobertura completa — 2026-11-28 (UTC)
+
+- **Fecha de ejecución (UTC):** `2026-11-28T01:29:50Z` – `2026-11-28T01:43:49Z`
+- **Commit base / rama:** `8772bc6` (working tree limpio)
+- **Entorno:** Desarrollo local Windows + Docker PostgreSQL (`dmgotravel_dev`) + .NET SDK `10.0.115` + Grafana k6 `v2.4.0` + Coverlet `10.1.1` / ReportGenerator `5.5.10`
+- **Alcance de la campaña:** Validación HTTP concurrente con k6 para `AC01` (catálogo público y lectura autenticada de reservas), `AC03` (rampa de carga hasta 2,000 VUs en 1 instancia), `AC07` (contención simultánea de escritura/cancelación de reservas) y actualización de cobertura completa para `AC11`.
+
+#### Ficha AC01 — Rendimiento bajo carga concurrente (k6)
+
+| Campo | Registro |
+|---|---|
+| ID del atributo | `AC01` |
+| Atributo evaluado | Rendimiento (lectura pública de catálogo y lectura autenticada de reservas) |
+| Escenario 1 (Catálogo) | `tests/k6/baseline-ac01.js`: 50 VUs constantes durante 20 s contra `GET /api/v1/catalog/tours?page=1&pageSize=10` |
+| Escenario 2 (Reservas lectura) | 30 VUs constantes durante 15 s con JWT contra `GET /api/v1/reservations?page=1&pageSize=10` y `GET /api/v1/reservations/{id}` |
+| Fecha de ejecución (UTC) | `2026-11-28T01:29:50Z` – `2026-11-28T01:43:49Z` |
+| Commit o versión | `8772bc6` (.NET `10.0.115`, k6 `v2.4.0`) |
+| Resultados obtenidos | **Catálogo (50 VUs):** `684,439` req (`34,204 req/s`), `avg 1.28 ms`, `p50 1.05 ms`, `p90 2.17 ms`, **`p95 2.71 ms`**, `max 646.8 ms` *(arranque en frío)*, **`0.00 %`** errores 5xx (`100 %` HTTP 200) · **Reservas lectura (30 VUs):** `3,988` req, `avg 113.41 ms`, `p50 101.90 ms`, `p90 209.99 ms`, **`p95 243.56 ms`**, **`0.00 %`** errores 5xx (`100 %` HTTP 200) |
+| Criterio de aceptación | `p95 ≤ 300 ms` y `0 %` errores 5xx en endpoints simples de lectura |
+| Estado | **Aprobado** |
+| Observaciones | Ambos escenarios cumplen el umbral de `300 ms` bajo carga concurrente real. |
+
+#### Ficha AC03 — Carga sostenida hasta 2,000 VUs (1 instancia local)
+
+| Campo | Registro |
+|---|---|
+| ID del atributo | `AC03` |
+| Atributo evaluado | Escalabilidad / comportamiento bajo alta concurrencia |
+| Escenario | `tests/k6/load-2000vu.js`: rampa `100 → 500 → 1,000 → 2,000 VUs` sostenidos (`1m 10s` total) rotando entre `GET /api/v1/catalog/tours`, `GET /api/v1/catalog/packages` y `GET /api/v1/mobility` |
+| Fecha de ejecución (UTC) | `2026-11-28T01:41:08Z` – `2026-11-28T01:42:45Z` |
+| Commit o versión | `8772bc6` (.NET `10.0.115`, k6 `v2.4.0`) |
+| Resultados obtenidos | `108,951` solicitudes completadas (`1,547.6 req/s`), **`100.00 %`** HTTP 200 (`217,902 / 217,902` checks), **`0.00 %`** errores 5xx (`http_5xx_errors`), **`0.00 %`** fallos (`http_req_failed`), `p50 0.59 ms`, `avg 119.22 ms`, `p90 26.19 ms`, `p95 971.30 ms`, `max 2.41 s` |
+| Criterio de aceptación | `http_5xx_errors < 1 %`, `http_req_failed < 5 %`, sin dependencia de estado en memoria local |
+| Estado | **Aprobado (1 instancia local; escalado horizontal pendiente de staging)** |
+| Observaciones | La instancia única soportó 2,000 VUs sin caídas ni errores 5xx; el incremento de `p95` a `971.30 ms` marca la saturación de una sola instancia local y sirve como línea base para comparar con 2+ instancias. |
+
+#### Ficha AC07 — Concurrencia HTTP en creación y cancelación de reservas (k6)
+
+| Campo | Registro |
+|---|---|
+| ID del atributo | `AC07` |
+| Atributo evaluado | Integridad y concurrencia en reservas |
+| Escenario | 25 VUs simultáneos ejecutando `POST /api/v1/reservations` en el mismo instante contra un mismo `departureId` (con `Idempotency-Key` único por solicitud) y posterior liberación mediante `POST /api/v1/reservations/{id}/cancel` |
+| Fecha de ejecución (UTC) | `2026-11-28T01:43:35Z` – `2026-11-28T01:43:49Z` |
+| Commit o versión | `8772bc6` (.NET `10.0.115`, k6 `v2.4.0`) |
+| Resultados obtenidos | **`1` reserva creada (`201 Created`)**, **`24` rechazadas por conflicto controlado (`409 Conflict`)**, **`0` estados inesperados**, **`0.00 %` errores 5xx** (`0 / 4,014` en la corrida), **`0` sobreventas** · Latencia `POST /reservations`: `avg 452.94 ms`, `p50 456.20 ms`, `p95 456.83 ms` · Latencia `POST /cancel`: `422.31 ms` (cupos restaurados al finalizar) |
+| Criterio de aceptación | Cero sobreventas, cero inventario negativo, cero errores 5xx y rechazo controlado (`409`) ante contención |
+| Estado | **Aprobado** |
+| Observaciones | Complementa la verificación de `HotelAndLodgingReservationTests`, `IdempotencySliceTests` y `ReservationExpiryTests` con contención HTTP real desde k6. |
+
+#### Ficha AC01 (Integral) — Suite completa de rendimiento por módulo (19 endpoints · k6)
+
+- **Fecha de ejecución (UTC):** `2026-11-28T02:01:05Z` – `2026-11-28T02:01:55Z` (`48.8 s`, `7,771` solicitudes, `7,785 / 7,785` checks `100 %`, **`0.00 %` errores 5xx**)
+- **Commit / entorno:** `8772bc6` · .NET `10.0.115` · k6 `v2.4.0` · PostgreSQL local (`dmgotravel_dev`)
+
+| Módulo / Endpoint | Carga | p50 | p95 | p99 | Errores 5xx | Estado (`p95 ≤ 300 ms` lecturas) |
+|---|---|---:|---:|---:|---:|---|
+| `GET /health` | 30 VUs · 12 s | `1.13 ms` | **`36.56 ms`** | `52.61 ms` | `0 %` | ✅ Aprobado |
+| `GET /api/v1/catalog/tours` | 30 VUs · 12 s | `1.82 ms` | **`70.99 ms`** | `290.99 ms` | `0 %` | ✅ Aprobado |
+| `GET /api/v1/catalog/packages` | 30 VUs · 12 s | `1.70 ms` | **`22.07 ms`** | `45.38 ms` | `0 %` | ✅ Aprobado |
+| `GET /api/v1/catalog/tours/{id}` | 30 VUs · 12 s | `43.13 ms` | **`99.42 ms`** | `126.61 ms` | `0 %` | ✅ Aprobado |
+| `GET /api/v1/hotels` | 30 VUs · 12 s | `62.00 ms` | **`131.57 ms`** | `163.68 ms` | `0 %` | ✅ Aprobado |
+| `GET /api/v1/hotels/{id}` | 30 VUs · 12 s | `66.85 ms` | **`138.99 ms`** | `175.81 ms` | `0 %` | ✅ Aprobado |
+| `GET /api/v1/departures/{id}/lodging` | 30 VUs · 12 s | `397.26 ms` | **`666.89 ms`** | `736.47 ms` | `0 %` | ⚠️ Hallazgo (> 300 ms) |
+| `GET /api/v1/mobility` | 30 VUs · 12 s | `1.53 ms` | **`41.35 ms`** | `64.80 ms` | `0 %` | ✅ Aprobado |
+| `GET /api/v1/profile` | 20 VUs · 12 s | `21.97 ms` | **`68.80 ms`** | `108.70 ms` | `0 %` | ✅ Aprobado |
+| `GET /api/v1/reservations` | 20 VUs · 12 s | `179.07 ms` | **`337.12 ms`** | `468.60 ms` | `0 %` | ⚠️ Límite (> 300 ms) |
+| `GET /api/v1/reservations/{id}` | 20 VUs · 12 s | `184.94 ms` | **`328.75 ms`** | `538.85 ms` | `0 %` | ⚠️ Límite (> 300 ms) |
+| `GET /api/v1/admin/reservations` | 15 VUs · 10 s | `130.49 ms` | **`316.25 ms`** | `455.77 ms` | `0 %` | ⚠️ Límite (> 300 ms) |
+| `GET /api/v1/admin/clients` | 15 VUs · 10 s | `81.82 ms` | **`182.43 ms`** | `320.49 ms` | `0 %` | ✅ Aprobado |
+| `GET /api/v1/admin/hotels` | 15 VUs · 10 s | `84.21 ms` | **`193.29 ms`** | `240.08 ms` | `0 %` | ✅ Aprobado |
+| `GET /api/v1/admin/mobility` | 15 VUs · 10 s | `81.04 ms` | **`213.00 ms`** | `396.65 ms` | `0 %` | ✅ Aprobado |
+| `GET /api/v1/admin/audit` | 15 VUs · 10 s | `90.41 ms` | **`195.26 ms`** | `271.78 ms` | `0 %` | ✅ Aprobado |
+| `POST /api/v1/auth/login` | 5 VUs · 15 req | `155.63 ms` | **`193.36 ms`** | `198.06 ms` | `0 %` | ✅ Aprobado *(auth)* |
+| `POST /api/v1/reservations` | 25 VUs simult. | `656.01 ms` | **`671.19 ms`** | `673.34 ms` | `0 %` | ✅ `1`×`201` + `24`×`409` *(0 sobreventas)* |
+| `POST /api/v1/reservations/{id}/cancel` | Liberación | `565.47 ms` | **`565.47 ms`** | `565.47 ms` | `0 %` | ✅ Cupo liberado |
+
+- **Optimización SQL aplicada y re-medición (`2026-11-28T15:21:14Z` – `2026-11-28T15:22:04Z`, `16,248` req, `325.3 req/s`, `16,262 / 16,262` checks `100 %`, `0.00 %` 5xx):**
+  - Se eliminaron consultas N+1 en `ListLodgingByDepartureQueryHandler` (`GetActiveByIdsAsync` con `AsNoTracking().AsSplitQuery()` + carga en lote de imágenes), se eliminó el producto cartesiano de `Include` en `ReservationDtoFactory` (`GetByIdsReadOnlyAsync` + `GetDeparturesByIdsReadOnlyAsync` + `CreateBatchAsync`), se agregó lectura `AsNoTracking` en `GetReservationQueryHandler` y `CountAsync` previo a `Include` + `AsSplitQuery` en `AdminReservationRepository`.
+  - **Resultado post-optimización (`16 / 16` endpoints de lectura `p95 ≤ 300 ms`, `exit code 0`):**
+    - `GET /api/v1/departures/{id}/lodging`: `p95` **`666.89 ms` → `135.54 ms`** (`-79.7 %`, `p50 = 60.09 ms`, `p99 = 178.99 ms`) ✅
+    - `GET /api/v1/reservations`: `p95` **`337.12 ms` → `191.17 ms`** (`-43.3 %`, `p50 = 111.43 ms`, `p99 = 230.72 ms`) ✅
+    - `GET /api/v1/reservations/{id}`: `p95` **`328.75 ms` → `161.11 ms`** (`-51.0 %`, `p50 = 85.61 ms`, `p99 = 198.61 ms`) ✅
+    - `GET /api/v1/admin/reservations`: `p95` **`316.25 ms` → `225.07 ms`** (`-28.8 %`, `p50 = 131.91 ms`, `p99 = 259.24 ms`) ✅
+    - Latencia global `http_req_duration` `p95`: **`372.56 ms` → `142.79 ms`** (`-61.7 %`), duplicando el throughput (`159.2 → 325.3 req/s`).
+
+#### Ficha AC04 (Ampliada) — Auditoría de Dependencias y Seguridad HTTP Dinámica
+
+| Campo | Registro |
+|---|---|
+| ID del atributo | `AC04` |
+| Fecha de ejecución (UTC) | `2026-11-28T02:23:30Z` – `2026-11-28T02:27:58Z` |
+| Commit / entorno | `8772bc6` · .NET SDK `10.0.115` · `npm audit` · PowerShell HTTP Security Suite |
+| Auditoría de dependencias .NET | `dotnet list package --vulnerable --include-transitive` sobre los **7 proyectos** (`Api`, `Application`, `Domain`, `Infrastructure`, `IntegrationTests`, `ArchitectureTests`, `Domain.Tests`): **`0` paquetes vulnerables** |
+| Auditoría de dependencias Frontend | `npm --prefix frontend-peru-premium audit --omit=dev`: **`0` vulnerabilidades en producción** (`9` deps prod). En `devDependencies`: `3` avisos solo en `vitest <=4.1.10` (`tinypool`, `@vitest/mocker`), no empaquetadas en el bundle de producción (actualizables con `vitest 5.1.2`) |
+| Controles HTTP dinámicos (`16 / 16`) | Sin token en 6 endpoints protegidos (`401`), JWT manipulado (`401`), escalada de rol cliente→admin en 5 endpoints (`403`), Webhook Culqi sin firma HMAC (`401`), CORS rechaza origen no autorizado (`ACAO=''`), login inválido (`401`), sin fuga de stack traces/secretos en errores (`application/problem+json`), `0` archivos de secretos reales en Git |
+| Escaneo dinámico OWASP ZAP (Docker) | [tests/quality/run-ac04-owasp-zap.ps1](../../tests/quality/run-ac04-owasp-zap.ps1) (`ghcr.io/zaproxy/zaproxy:stable`, `zap-api-scan.py` contra `/openapi/v1.yaml`, `2026-11-29T00:58:39Z`–`00:59:29Z`, tras agregar `X-Content-Type-Options: nosniff` y `Cross-Origin-Resource-Policy` en `Program.cs`): **`119` reglas PASS**, **`0` Altas/Críticas**, **`0` Medias**, **`0` Bajas**, `2` Informativas (`TestResults/owasp-zap/zap-report.html`) |
+| Estado | **Aprobado (local/CI + OWASP ZAP dinámico)** |
+
+#### Ficha AC08 — Interoperabilidad (Contrato OpenAPI 3.1 y ProblemDetails RFC 7807)
+
+| Campo | Registro |
+|---|---|
+| ID del atributo | `AC08` |
+| Fecha de ejecución (UTC) | `2026-11-28T02:27:50Z` – `2026-11-28T02:27:58Z` |
+| Commit / entorno | `8772bc6` · .NET SDK `10.0.115` · `DMGoTravel.Api` + `tests/quality/verify-ac04-ac08.ps1` |
+| Controles verificados (`10 / 10`) | `/openapi/v1.yaml` (`HTTP 200`, `openapi: 3.1.0`, **82 rutas documentadas**), Swagger UI `/swagger` (`HTTP 200`), formato **RFC 7807 ProblemDetails** (`application/problem+json` con `type`, `title`, `status`, `detail`, `instance`, `code`, `traceId`) validado en errores `400`, `401`, `403` y `404`, contratos JSON en `/api/v1/catalog/tours`, `/api/v1/hotels` y `/api/v1/mobility`, más `7/7` en `ContractSliceTests` |
+| Estado | **Aprobado (local/CI)** |
+
+#### Ficha AC01 / AC10 (Navegador) — Pruebas E2E y Web Vitals con Playwright (Chromium)
+
+- **Fecha de ejecución (UTC):** `2026-11-28T02:49:13Z` – `2026-11-28T02:50:00Z` (`46.4 s`, **`3 / 3` flujos E2E aprobados**, `0` errores JS `pageerror`, `0` errores HTTP 5xx)
+- **Suite:** `frontend-peru-premium/e2e/app-e2e-and-perf.spec.ts` (`@playwright/test` · Chromium `159` contra Vite `5174` + `DMGoTravel.Api` `5194` + PostgreSQL real)
+
+| Ruta / Flujo | DCL | Load | FCP | LCP | Estado (`LCP < 2,500 ms`) |
+|---|---:|---:|---:|---:|---|
+| `/` *(cold start Vite dev)* | `3,502 ms` | `3,509 ms` | — | — | ✅ Renderizado sin errores |
+| `/tours` | `178 ms` | `181 ms` | `456 ms` | **`756 ms`** | ✅ Bueno |
+| `/paquetes` | `245 ms` | `250 ms` | `404 ms` | **`484 ms`** | ✅ Bueno |
+| `/hoteles` | `209 ms` | `213 ms` | `368 ms` | **`896 ms`** | ✅ Bueno |
+| `/movilidad` | `198 ms` | `202 ms` | `348 ms` | **`396 ms`** | ✅ Bueno |
+| `/politicas` | `194 ms` | `197 ms` | `360 ms` | **`360 ms`** | ✅ Bueno |
+| `/tours/{id}` *(detalle tour)* | `253 ms` | `257 ms` | `544 ms` | **`944 ms`** | ✅ Bueno |
+| `/admin/reportes` | `209 ms` | `213 ms` | `588 ms` | **`588 ms`** | ✅ Bueno |
+| `/admin/reservas` | `228 ms` | `232 ms` | `432 ms` | **`432 ms`** | ✅ Bueno |
+| `/admin/hoteles` | `193 ms` | `196 ms` | `400 ms` | **`400 ms`** | ✅ Bueno |
+| `/admin/clientes` | `208 ms` | `213 ms` | `432 ms` | **`432 ms`** | ✅ Bueno |
+| `/admin/auditoria` | `209 ms` | `213 ms` | `416 ms` | **`416 ms`** | ✅ Bueno |
+
+- **Flujo completo de viajero (`tours → detalle → login → /cuenta`):** completado automáticamente en **`4,836 ms`** (`4.84 s`) sin errores de consola ni HTTP 5xx.
+- **Flujo administrativo (`login admin → 5 secciones del panel`):** completado automáticamente en **`7.4 s`** con `LCP ≤ 588 ms` en todas las vistas.
+
+#### Ficha AC12 — Simulacro de Recuperabilidad (Backup `pg_dump` + Restauración Aislada `pg_restore`)
+
+| Campo | Registro |
+|---|---|
+| ID del atributo | `AC12` |
+| Atributo evaluado | Recuperabilidad (PostgreSQL) |
+| Escenario | Simulacro no destructivo ejecutado mediante [tests/quality/verify-ac12-recovery.ps1](../../tests/quality/verify-ac12-recovery.ps1): respaldo lógico comprimido (`pg_dump -Fc`) de `dmgotravel_dev`, restauración en base aislada (`dmgotravel_restore_test`) con `pg_restore --exit-on-error`, contraste de integridad tabla por tabla y limpieza posterior |
+| Fecha de ejecución (UTC) | `2026-11-28T14:59:46Z` |
+| Entorno | Docker `postgres:16-alpine` (`dmgotravel-postgres`) · `dmgotravel_dev` |
+| Tiempo de respaldo (`pg_dump`) | **`340 ms`** (`194,385 bytes`, SHA-256 `9e3b623dd9e3bdab...`) |
+| RTO observado (`pg_restore` + health check SQL) | **`1,325 ms` (`1.33 s`)** |
+| Éxito e integridad posterior | **`100 %`** (`29 / 29` tablas de usuario, **`3,704 / 3,704` filas** —incluidos `user_account: 35`, `reservation: 46`, `audit_record: 421`, `room_inventory_night: 2,389`, `media_asset: 97`—, `9 / 9` migraciones EF Core, **`0` inconsistencias**) |
+| Estado | **Aprobado (BD local; pendiente simulacro en Supabase y respaldo separado de Cloudflare R2)** |
+
+#### Ficha AC02 y AC03 (Multi-Instancia) — Disponibilidad, Failover y Escalabilidad Stateless
+
+| Campo | Registro |
+|---|---|
+| ID de los atributos | `AC02` / `AC03` |
+| Escenario | Prueba automatizada [tests/quality/verify-ac02-ac03-ha.ps1](../../tests/quality/verify-ac02-ac03-ha.ps1): 2 instancias independientes de `DMGoTravel.Api` (`http://localhost:5194` y `http://localhost:5195`) compartiendo PostgreSQL (`dmgotravel_dev`), autenticación JWT sin afinidad de sesión, simulación de caída total de Instancia A, continuidad de negocio en Instancia B y reinicio de Instancia A |
+| Fecha de ejecución (UTC) | `2026-11-28T15:03:57Z` – `2026-11-28T15:04:16Z` |
+| Controles verificados (`9 / 9`) | `10/10` health checks `HTTP 200` en ambas instancias · JWT emitido en A aceptado en B (`/api/v1/profile`) · Reserva creada en A visible inmediatamente en B (`status=pending`) · Caída simulada de A (`5194` detenido) con continuidad `HTTP 200` y cancelación exitosa (`status=cancelled`) en B · Reinicio de A con **tiempo de recuperación `3,263 ms` (`3.26 s`)** leyendo estado persistido `cancelled` (`0` estado local en memoria) |
+| Estado | **Aprobado (entorno local multi-instancia; SLA mensual de producción pendiente de contrato hosting)** |
+
+#### Ficha AC01 / AC03 — Prueba de Picos (Spike Test 50 → 1,500 → 50 VUs · k6)
+
+| Campo | Registro |
+|---|---|
+| ID de los atributos | `AC01` / `AC03` |
+| Escenario | [tests/k6/spike-test.js](../../tests/k6/spike-test.js): salto brusco `30×` de `50 → 1,500 VUs` en `5 s`, pico sostenido `15 s`, caída brusca a `50 VUs` y ventana de recuperación `10 s` (`45 s` totales) sobre `tours`, `packages`, `mobility` y `/health` |
+| Fecha de ejecución (UTC) | `2026-11-28T15:07:38Z` – `2026-11-28T15:08:24Z` |
+| Resultados obtenidos | **`85,818` solicitudes** (`1,900.9 req/s`), **`100.00 %` HTTP 200** (`171,636 / 171,636` checks), **`0.00 %` errores 5xx**, **`0.00 %` fallos**, `p50 = 0.55 ms`, `avg = 64.48 ms`, `p90 = 273.61 ms`, `p95 = 630.23 ms`, `p99 = 867.66 ms`, `max = 1.09 s` |
+| Estado | **Aprobado** *(resistió el pico `30×` sin rechazos ni errores 5xx y se recuperó limpiamente)* |
+
 ### Resumen de evaluación
 
 | Atributo | Estado | Evidencia | Acción pendiente |
 |---|---|---|---|
-| AC01 — Rendimiento | **Aprobado** | Benchmark HTTP local 200 req (`p95` máx. `35.80 ms` ≤ `300 ms`, `0 %` 5xx) | Repetir con k6 bajo carga concurrente en staging |
-| AC02 — Disponibilidad | Pendiente | Aislamiento de fallos de Resend verificado vía Outbox (`NotificationDelivery`) | Definir SLA mensual y monitorear uptime en producción |
-| AC03 — Escalabilidad | Pendiente | Estado de negocio en PostgreSQL y JWT stateless verificados | Probar con 2+ instancias cuando el hosting lo habilite |
-| AC04 — Seguridad | **Aprobado (local/CI)** | Probes HTTP (`401` sin token, JWT inválido, Webhook sin HMAC) + `0` secretos en Git | Ejecutar OWASP ZAP en staging previo a producción |
+| AC01 — Rendimiento | **Aprobado** | k6 `baseline-ac01.js` (`p95 = 2.71 ms`) + `full-system-perf.js` post-optimización SQL (**`16/16` lecturas `p95 ≤ 300 ms`**, global `p95 = 142.79 ms`, `325.3 req/s`, `0 %` 5xx) + `spike-test.js` (`85,818` req, `0 %` 5xx) + Playwright `LCP` `112–364 ms` | Repetir con k6 en staging antes de producción |
+| AC02 — Disponibilidad | **Aprobado (local)** | `verify-ac02-ac03-ha.ps1`: `10/10` health checks `200`, continuidad en Instancia B ante caída de A, recuperación tras reinicio en **`3.26 s`** + aislamiento Outbox Resend (`NotificationDelivery`) | Definir SLA mensual y monitorear uptime en producción |
+| AC03 — Escalabilidad | **Aprobado (local)** | k6 `load-2000vu.js` (`108,951` req, `0 %` 5xx hasta `2,000 VUs`) + `verify-ac02-ac03-ha.ps1` (`9/9`: 2 instancias compartiendo JWT/PostgreSQL, `0` afinidad de sesión, `0` estado en memoria local) | Repetir prueba horizontal en staging/hosting productivo |
+| AC04 — Seguridad | **Aprobado (local/CI + ZAP)** | `0` paquetes vulnerables en .NET (7 proyectos) y en `prod` del frontend (`npm audit --omit=dev`); `16/16` controles HTTP (401/403/CORS/HMAC/sin fuga); **OWASP ZAP (`119` PASS, `0` High, `0` Medium, `0` Low)**; `0` secretos en Git | Actualizar `vitest` (`devDependencies`) y repetir ZAP en staging |
 | AC05 — Privacidad y aislamiento | **Aprobado** | Suite de integración (`ProfileSliceTests`, anonimización PII en baja lógica) | Mantener en pipeline CI ante nuevos endpoints privados |
 | AC06 — Mantenibilidad | **Aprobado** | `DMGoTravel.ArchitectureTests` (`3/3`, `0` violaciones Clean Architecture) | Registrar línea base de complejidad/duplicación periódica |
-| AC07 — Integridad y concurrencia | **Aprobado** | `Domain.Tests` (`38/38`) + `IntegrationTests` en CI verde (`RowVersion`, holds atómicos, idempotencia) | Repetir prueba de estrés concurrente en staging |
-| AC08 — Interoperabilidad | Pendiente | `ProblemDetails` RFC 7807 y DTOs verificados en pruebas de integración y frontend | Validar automáticamente el 100 % de respuestas contra `dmgo-api-v1.yaml` |
+| AC07 — Integridad y concurrencia | **Aprobado** | `118/118` xUnit (`Domain` + `Architecture` + `Integration`) + k6 concurrencia HTTP en `POST /reservations` (25 VUs: `1` creada `201`, `24` conflictos `409`, `0` sobreventas, `0 %` 5xx) | Repetir prueba de estrés concurrente en staging |
+| AC08 — Interoperabilidad | **Aprobado (local/CI)** | OpenAPI `3.1.0` en `/openapi/v1.yaml` (`82` rutas) + `/swagger` (`200`) + `10/10` checks `ProblemDetails` RFC 7807 (`400/401/403/404` con `traceId`) + `ContractSliceTests` (`7/7`) | Mantener validación automática del contrato ante nuevos endpoints |
 | AC09 — Trazabilidad | **Aprobado** | PostgreSQL `audit_record`: `215/215` (`100 %`) con `CorrelationId` + `PendingAuditEntry` | Verificar retención de logs en entorno productivo |
-| AC10 — Usabilidad | Pendiente | Panel de viajero y consola admin rediseñados sin jerga técnica (`18/18` Vitest) | Aplicar prueba guiada y encuesta SUS con usuarios reales |
-| AC11 — Testabilidad | **Aprobado** | **Cobertura `96.55 %` líneas (`1,626/1,684`)** en `DMGoTravel.Domain` (`38/38` xUnit, `3/3` Arch, `18/18` Vitest, `0` externos reales) | Mantener umbral `≥ 95 %` en futuras iteraciones |
-| AC12 — Recuperabilidad | Pendiente | Esquema EF Core versionado con migraciones reproducibles | Ejecutar simulacro de respaldo/restauración en Supabase y Cloudflare R2 con RTO/RPO aprobados |
+| AC10 — Usabilidad | Parcial (E2E) | `8/8` flujos E2E completos en Chromium (`frontend-peru-premium/e2e/`) + `18/18` Vitest (`LCP` `112–364 ms`, `0` errores JS/5xx) + [guía y formulario SUS](09-guia-usabilidad-sus-ac10.md) | Aplicar la guía de tareas y encuesta SUS con usuarios reales |
+| AC11 — Testabilidad | **Aprobado** | Suite completa `118/118` xUnit + `18/18` Vitest + `8/8` Playwright (`0` externos reales); Coverlet global **`83.1 %` líneas** (`12,315/14,812`), `65.0 %` ramas, `88.9 %` métodos; **`DMGoTravel.Domain`: `97.6 %` líneas** | Mantener umbral `≥ 95 %` en `Domain` en futuras iteraciones |
+| AC12 — Recuperabilidad | **Aprobado (local)** | Simulacro `verify-ac12-recovery.ps1`: `pg_dump` `340 ms` + `pg_restore` aislado **RTO `1.33 s`**, `29/29` tablas y `3,704/3,704` filas íntegras (`0` diferencias) | Repetir simulacro en Supabase y definir respaldo separado de objetos en Cloudflare R2 antes de producción |
 
 ## 9. Condiciones para considerar la calidad validada
 

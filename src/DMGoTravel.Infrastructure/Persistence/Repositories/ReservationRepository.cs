@@ -32,6 +32,15 @@ public sealed class ReservationRepository : IReservationRepository
                 reservation => reservation.PublicId == publicId && reservation.AccountId == accountId,
                 cancellationToken);
 
+    public Task<Reservation?> GetByPublicIdForAccountReadOnlyAsync(Guid publicId, long accountId, CancellationToken cancellationToken = default) =>
+        _db.Reservations
+            .AsNoTracking()
+            .Include(reservation => reservation.OfferSnapshot)
+            .Include(reservation => reservation.LodgingSnapshot)
+            .SingleOrDefaultAsync(
+                reservation => reservation.PublicId == publicId && reservation.AccountId == accountId,
+                cancellationToken);
+
     public async Task<(IReadOnlyList<Reservation> Items, int Total)> ListByAccountAsync(
         long accountId,
         int page,

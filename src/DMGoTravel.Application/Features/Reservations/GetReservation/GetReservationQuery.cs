@@ -48,7 +48,7 @@ public sealed class GetReservationQueryHandler : IRequestHandler<GetReservationQ
             throw new UnauthorizedAppException();
         }
 
-        var reservation = await _reservations.GetByPublicIdForAccountAsync(request.Id, user.Id, cancellationToken);
+        var reservation = await _reservations.GetByPublicIdForAccountReadOnlyAsync(request.Id, user.Id, cancellationToken);
         if (reservation is null)
         {
             throw new NotFoundAppException("La reserva no existe o no es accesible.");

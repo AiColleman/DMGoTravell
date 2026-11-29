@@ -65,6 +65,24 @@ public sealed class HotelRepository : IHotelRepository
             .Include(h => h.RoomTypes)
             .SingleOrDefaultAsync(h => h.Id == id && h.DeletedAtUtc == null, cancellationToken);
 
+    public async Task<IReadOnlyList<Hotel>> GetActiveByIdsAsync(
+        IReadOnlyCollection<long> ids,
+        CancellationToken cancellationToken = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        return await _db.Hotels
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(h => h.Services)
+            .Include(h => h.RoomTypes)
+            .Where(h => ids.Contains(h.Id) && h.IsActive && h.DeletedAtUtc == null)
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<bool> ExistsActiveWithNormalizedKeyAsync(
         string normalizedKey,
         long? excludeId = null,

@@ -43,6 +43,21 @@ public sealed class OfferRepository : IOfferRepository
             .Include(offer => offer.Departures)
             .SingleOrDefaultAsync(offer => offer.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<Offer>> GetByIdsReadOnlyAsync(
+        IReadOnlyCollection<long> ids,
+        CancellationToken cancellationToken = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        return await _db.Offers
+            .AsNoTracking()
+            .Where(offer => ids.Contains(offer.Id))
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<TourDeparture?> GetDepartureByPublicIdAsync(Guid publicId, CancellationToken cancellationToken = default) =>
         _db.TourDepartures
             .SingleOrDefaultAsync(departure => departure.PublicId == publicId && departure.DeletedAtUtc == null, cancellationToken);
@@ -50,6 +65,21 @@ public sealed class OfferRepository : IOfferRepository
     public Task<TourDeparture?> GetDepartureByIdAsync(long id, CancellationToken cancellationToken = default) =>
         _db.TourDepartures
             .SingleOrDefaultAsync(departure => departure.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<TourDeparture>> GetDeparturesByIdsReadOnlyAsync(
+        IReadOnlyCollection<long> ids,
+        CancellationToken cancellationToken = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        return await _db.TourDepartures
+            .AsNoTracking()
+            .Where(departure => ids.Contains(departure.Id))
+            .ToListAsync(cancellationToken);
+    }
 
     public async Task<(IReadOnlyList<Offer> Items, int Total)> ListAdminAsync(
         OfferType type,

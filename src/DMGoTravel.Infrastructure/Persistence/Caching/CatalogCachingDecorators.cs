@@ -88,11 +88,17 @@ public sealed class CachedOfferRepository : IOfferRepository
     public Task<Offer?> GetByIdAsync(long id, CancellationToken cancellationToken = default) =>
         _inner.GetByIdAsync(id, cancellationToken);
 
+    public Task<IReadOnlyList<Offer>> GetByIdsReadOnlyAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken = default) =>
+        _inner.GetByIdsReadOnlyAsync(ids, cancellationToken);
+
     public Task<TourDeparture?> GetDepartureByPublicIdAsync(Guid publicId, CancellationToken cancellationToken = default) =>
         _inner.GetDepartureByPublicIdAsync(publicId, cancellationToken);
 
     public Task<TourDeparture?> GetDepartureByIdAsync(long id, CancellationToken cancellationToken = default) =>
         _inner.GetDepartureByIdAsync(id, cancellationToken);
+
+    public Task<IReadOnlyList<TourDeparture>> GetDeparturesByIdsReadOnlyAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken = default) =>
+        _inner.GetDeparturesByIdsReadOnlyAsync(ids, cancellationToken);
 
     public Task<(IReadOnlyList<Offer> Items, int Total)> ListAdminAsync(
         OfferType type,

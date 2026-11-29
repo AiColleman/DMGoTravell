@@ -103,29 +103,43 @@ public sealed class ListLodgingByDepartureQueryHandler
         }
 
         var proposals = await _hotels.ListActiveProposalsByDepartureIdAsync(departure.Id, cancellationToken);
-        var items = new List<LodgingProposalDto>();
+        if (proposals.Count == 0)
+        {
+            return new LodgingProposalListDto([]);
+        }
 
+        var hotelIds = proposals.Select(p => p.HotelId).Distinct().ToList();
+        var activeHotels = await _hotels.GetActiveByIdsAsync(hotelIds, cancellationToken);
+        var hotelsById = activeHotels.ToDictionary(h => h.Id);
+
+        var allRoomTypeIds = activeHotels
+            .SelectMany(h => h.RoomTypes)
+            .Where(r => r.IsActive && r.DeletedAtUtc is null)
+            .Select(r => r.Id)
+            .Distinct()
+            .ToList();
+
+        var allRoomImages = await _hotels.GetImagesForRoomTypesAsync(allRoomTypeIds, cancellationToken);
+        var roomImagesByRoomType = allRoomImages
+            .Where(i => i.RoomTypeId.HasValue)
+            .GroupBy(i => i.RoomTypeId!.Value)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var items = new List<LodgingProposalDto>(proposals.Count);
         foreach (var proposal in proposals)
         {
-            var hotel = await _hotels.GetByIdAsync(proposal.HotelId, cancellationToken);
-            if (hotel is null || !hotel.IsActive)
+            if (!hotelsById.TryGetValue(proposal.HotelId, out var hotel))
             {
                 continue;
             }
 
-            var roomTypeIds = hotel.RoomTypes.Where(r => r.IsActive && r.DeletedAtUtc is null).Select(r => r.Id).ToList();
-            if (roomTypeIds.Count == 0)
+            var hasActiveRoomTypes = hotel.RoomTypes.Any(r => r.IsActive && r.DeletedAtUtc is null);
+            if (!hasActiveRoomTypes)
             {
                 continue;
             }
 
-            var roomImagesList = await _hotels.GetImagesForRoomTypesAsync(roomTypeIds, cancellationToken);
-            var roomImages = roomImagesList
-                .Where(i => i.RoomTypeId.HasValue)
-                .GroupBy(i => i.RoomTypeId!.Value)
-                .ToDictionary(g => g.Key, g => g.ToList());
-
-            items.Add(HotelMapper.ToProposalDto(proposal, hotel, departure.PublicId, roomImages));
+            items.Add(HotelMapper.ToProposalDto(proposal, hotel, departure.PublicId, roomImagesByRoomType));
         }
 
         return new LodgingProposalListDto(items);

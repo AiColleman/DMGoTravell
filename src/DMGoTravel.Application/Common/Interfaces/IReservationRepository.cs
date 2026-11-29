@@ -7,6 +7,7 @@ public interface IReservationRepository
     Task AddAsync(Reservation reservation, CancellationToken cancellationToken = default);
     Task<Reservation?> GetByIdAsync(long id, CancellationToken cancellationToken = default);
     Task<Reservation?> GetByPublicIdForAccountAsync(Guid publicId, long accountId, CancellationToken cancellationToken = default);
+    Task<Reservation?> GetByPublicIdForAccountReadOnlyAsync(Guid publicId, long accountId, CancellationToken cancellationToken = default);
     Task<(IReadOnlyList<Reservation> Items, int Total)> ListByAccountAsync(
         long accountId,
         int page,

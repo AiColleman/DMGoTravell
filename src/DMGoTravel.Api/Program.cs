@@ -110,6 +110,19 @@ var app = builder.Build();
 // Middleware de tratamiento global de errores RFC 7807 (DEC-220)
 app.UseMiddleware<ProblemDetailsMiddleware>();
 
+// Cabeceras defensivas HTTP (AC04 / OWASP ZAP CWE-693)
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        context.Response.Headers.TryAdd("X-Content-Type-Options", "nosniff");
+        var isPublicMedia = context.Request.Path.StartsWithSegments("/api/v1/media", StringComparison.OrdinalIgnoreCase);
+        context.Response.Headers.TryAdd("Cross-Origin-Resource-Policy", isPublicMedia ? "cross-origin" : "same-origin");
+        return Task.CompletedTask;
+    });
+    await next();
+});
+
 app.UseCors("spa");
 if (!app.Environment.IsDevelopment())
 {

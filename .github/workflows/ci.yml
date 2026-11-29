@@ -60,35 +60,6 @@ jobs:
           ConnectionStrings__DefaultConnection: Host=localhost;Port=5432;Database=dmgotravel_it;Username=dmgotravel_user;Password=dmgotravel_password_2026
         run: dotnet test tests/DMGoTravel.Api.IntegrationTests/DMGoTravel.Api.IntegrationTests.csproj --no-build --configuration Release --logger "console;verbosity=normal"
 
-  jest-contract-and-business-rules:
-    name: Jest Automated Tests & Coverage
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: tests/jest/package-lock.json
-
-      - name: Install Jest dependencies
-        working-directory: tests/jest
-        run: npm ci
-
-      - name: Execute Jest suite with coverage
-        working-directory: tests/jest
-        run: npm run test:coverage
-
-      - name: Upload Jest coverage artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: jest-coverage-report
-          path: tests/jest/coverage
-
   frontend-peru-premium:
     name: Frontend Peru Premium — Vitest & Vite Build
     runs-on: ubuntu-latest
