@@ -26,12 +26,16 @@ export default defineConfig({
     },
   ],
   webServer: [
-    {
-      command: `dotnet "${apiDll}" --contentRoot "${apiDir}" --environment Development --urls http://localhost:5194`,
-      url: 'http://localhost:5194/health',
-      reuseExistingServer: true,
-      timeout: 120_000,
-    },
+    ...(process.env.E2E_FRONTEND_ONLY
+      ? []
+      : [
+          {
+            command: `dotnet "${apiDll}" --contentRoot "${apiDir}" --environment Development --urls http://localhost:5194`,
+            url: 'http://localhost:5194/health',
+            reuseExistingServer: true,
+            timeout: 120_000,
+          },
+        ]),
     {
       command: 'npm run dev',
       url: 'http://localhost:5174',

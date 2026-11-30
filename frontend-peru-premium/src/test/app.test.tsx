@@ -307,7 +307,7 @@ describe('Viajes Perú Premium — Navegación Editorial e Integración UI', () 
     ).toBeInTheDocument();
 
     for (const hotel of SHOWCASE_HOTELS) {
-      expect(screen.getByText(hotel.name)).toBeInTheDocument();
+      expect(await screen.findByText(hotel.name)).toBeInTheDocument();
     }
 
     // Contactos oficiales de agencia

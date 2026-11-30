@@ -122,6 +122,24 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// Deduplica el refresh inicial ante doble montaje de React.StrictMode para evitar
+// rotación duplicada del refresh token de un solo uso (ADR-009).
+let bootstrapRefreshPromise: Promise<AuthSessionDto | null> | null = null;
+
+function runDeduplicatedBootstrapRefresh(): Promise<AuthSessionDto | null> {
+  if (!bootstrapRefreshPromise) {
+    bootstrapRefreshPromise = authApi
+      .refresh()
+      .catch(() => null)
+      .finally(() => {
+        setTimeout(() => {
+          bootstrapRefreshPromise = null;
+        }, 250);
+      });
+  }
+  return bootstrapRefreshPromise;
+}
+
 function buildPreviewSession(actor: PreviewActorDescriptor): AuthSessionDto {
   return {
     accessToken: `demo_preview_${actor.role}`,
@@ -222,13 +240,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (active) setApiOnline(true);
 
         if (document.cookie.includes('dmgo_csrf=')) {
-          try {
-            const refreshed = await authApi.refresh();
-            if (active) applySession(refreshed);
-          } catch {
-            if (!tokenRef.current?.startsWith('demo_preview_') && active) {
-              applySession(null);
-            }
+          const refreshed = await runDeduplicatedBootstrapRefresh();
+          if (!active) return;
+          if (refreshed) {
+            applySession(refreshed);
+          } else if (!tokenRef.current?.startsWith('demo_preview_')) {
+            applySession(null);
           }
         }
       } catch {

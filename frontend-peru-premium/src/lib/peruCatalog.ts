@@ -1,36 +1,32 @@
 import peruHeroImg from '../assets/peru-hero.webp';
-import peruHeroAltImg from '../assets/peru-hero.jpg';
 import cuscoImg from '../assets/cusco.webp';
-import cuscoJpgImg from '../assets/cusco.jpg';
 import ayacuchoImg from '../assets/ayacucho.webp';
-import ayacuchoAltImg from '../assets/ayacucho.jpg';
 import arequipaImg from '../assets/arequipa.webp';
-import arequipaAltImg from '../assets/arequipa.jpg';
 import limaImg from '../assets/lima.webp';
-import limaJpgImg from '../assets/lima.jpg';
 import colcaImg from '../assets/colca.webp';
-import colcaJpgImg from '../assets/colca.jpg';
-import hotelImg from '../assets/hotel.jpg';
 import hotelWebpImg from '../assets/hotel.webp';
 
 // Fotografías ficticias editoriales creadas para cada uno de los 9 hoteles reales de DM GO TRAVEL en Ayacucho
 // (listas para ser reemplazadas por las fotografías originales en /public/assets/hotels/ o vía /admin/comercial)
-import hotelInternazionaleImg from '../assets/hotels/hotel-internazionale.jpg';
-import hotelSumaqPlazaImg from '../assets/hotels/hotel-sumaq-plaza.jpg';
-import hotelRiveraImg from '../assets/hotels/hotel-rivera.jpg';
-import hotelCondeduqueImg from '../assets/hotels/hotel-condeduque.jpg';
-import hotelSamaryImg from '../assets/hotels/hotel-samary.jpg';
-import hotelContinentalImg from '../assets/hotels/hotel-continental.jpg';
-import hotelElLibertadorImg from '../assets/hotels/hotel-el-libertador.jpg';
-import hotelCasaRusticaImg from '../assets/hotels/hotel-casa-rustica.jpg';
-import hospedajeSantaLuciaImg from '../assets/hotels/hospedaje-santa-lucia.jpg';
-import roomMatrimonialImg from '../assets/hotels/room-matrimonial.jpg';
-import roomDobleImg from '../assets/hotels/room-doble.jpg';
-import roomIndividualImg from '../assets/hotels/room-individual.jpg';
-import roomQueenKingImg from '../assets/hotels/room-queen-king.jpg';
-import roomTripleImg from '../assets/hotels/room-triple.jpg';
-import roomFamiliarImg from '../assets/hotels/room-familiar.jpg';
-import hotelDesayunoImg from '../assets/hotels/hotel-desayuno.jpg';
+import hotelInternazionaleImg from '../assets/hotels/hotel-internazionale.webp';
+import hotelSumaqPlazaImg from '../assets/hotels/hotel-sumaq-plaza.webp';
+import hotelRiveraImg from '../assets/hotels/hotel-rivera.webp';
+import hotelCondeduqueImg from '../assets/hotels/hotel-condeduque.webp';
+import hotelSamaryImg from '../assets/hotels/hotel-samary.webp';
+import hotelContinentalImg from '../assets/hotels/hotel-continental.webp';
+import hotelElLibertadorImg from '../assets/hotels/hotel-el-libertador.webp';
+import hotelCasaRusticaImg from '../assets/hotels/hotel-casa-rustica.webp';
+import hospedajeSantaLuciaImg from '../assets/hotels/hospedaje-santa-lucia.webp';
+import roomMatrimonialImg from '../assets/hotels/room-matrimonial.webp';
+import roomDobleImg from '../assets/hotels/room-doble.webp';
+import roomIndividualImg from '../assets/hotels/room-individual.webp';
+import roomQueenKingImg from '../assets/hotels/room-queen-king.webp';
+import roomTripleImg from '../assets/hotels/room-triple.webp';
+import roomFamiliarImg from '../assets/hotels/room-familiar.webp';
+import hotelDesayunoImg from '../assets/hotels/hotel-desayuno.webp';
+import sprinterAndinaImg from '../assets/mobility/sprinter-andina.webp';
+import vanEjecutivaH1Img from '../assets/mobility/van-ejecutiva-h1.webp';
+import busScaniaIrizarImg from '../assets/mobility/bus-scania-irizar.webp';
 
 import type {
   CatalogOfferDetailDto,
@@ -63,18 +59,18 @@ export const DMGO_AGENCY_CONTACT = {
  */
 export const PERU_ASSETS = {
   peruHero: peruHeroImg,
-  peruHeroAlt: peruHeroAltImg,
+  peruHeroAlt: peruHeroImg,
   cusco: cuscoImg,
-  cuscoAlt: cuscoJpgImg,
+  cuscoAlt: cuscoImg,
   ayacucho: ayacuchoImg,
-  ayacuchoAlt: ayacuchoAltImg,
+  ayacuchoAlt: ayacuchoImg,
   arequipa: arequipaImg,
-  arequipaAlt: arequipaAltImg,
+  arequipaAlt: arequipaImg,
   lima: limaImg,
-  limaAlt: limaJpgImg,
+  limaAlt: limaImg,
   colca: colcaImg,
-  colcaAlt: colcaJpgImg,
-  hotel: hotelImg,
+  colcaAlt: colcaImg,
+  hotel: hotelWebpImg,
   hotelAlt: hotelWebpImg,
   hotels: {
     internazionale: hotelInternazionaleImg,
@@ -93,6 +89,11 @@ export const PERU_ASSETS = {
     roomTriple: roomTripleImg,
     roomFamiliar: roomFamiliarImg,
     desayuno: hotelDesayunoImg,
+  },
+  mobility: {
+    sprinterAndina: sprinterAndinaImg,
+    vanEjecutivaH1: vanEjecutivaH1Img,
+    busScaniaIrizar: busScaniaIrizarImg,
   },
 } as const;
 
@@ -200,7 +201,20 @@ function pickLocalFallback(
   }
 
   if (category === 'mobility') {
-    const fleet = [PERU_ASSETS.peruHeroAlt, PERU_ASSETS.arequipa, PERU_ASSETS.colca];
+    if (lower.includes('sprinter') || lower.includes('minib')) {
+      return PERU_ASSETS.mobility.sprinterAndina;
+    }
+    if (lower.includes('van') || lower.includes('h1') || lower.includes('ejecutiv') || lower.includes('privad')) {
+      return PERU_ASSETS.mobility.vanEjecutivaH1;
+    }
+    if (lower.includes('scania') || lower.includes('irizar') || lower.includes('bus') || lower.includes('crucero')) {
+      return PERU_ASSETS.mobility.busScaniaIrizar;
+    }
+    const fleet = [
+      PERU_ASSETS.mobility.sprinterAndina,
+      PERU_ASSETS.mobility.vanEjecutivaH1,
+      PERU_ASSETS.mobility.busScaniaIrizar,
+    ];
     return fleet[Math.abs(seedIndex) % fleet.length]!;
   }
 
@@ -1733,7 +1747,7 @@ export const SHOWCASE_MOBILITY: MobilityPublicItemDto[] = [
     description:
       'Butacas reclinables anatómicas con cinturón de tres puntos, balón de oxígeno medicinal certificado, botiquín de altura, climatización bi-zona y telemetría GPS 24/7.',
     capacity: 19,
-    image: { id: 'm1', url: PERU_ASSETS.peruHeroAlt, isPrimary: true, version: 1 },
+    image: { id: 'm1', url: PERU_ASSETS.mobility.sprinterAndina, isPrimary: true, version: 1 },
   },
   {
     id: '00000000-0000-4000-8000-000000000402',
@@ -1742,7 +1756,7 @@ export const SHOWCASE_MOBILITY: MobilityPublicItemDto[] = [
     description:
       'Unidad silenciosa para recepciones aeroportuarias y rutas privadas por el Valle Sagrado o Huamanga. Equipada con puertos de carga USB y SOAT turístico nacional.',
     capacity: 10,
-    image: { id: 'm2', url: PERU_ASSETS.arequipa, isPrimary: true, version: 1 },
+    image: { id: 'm2', url: PERU_ASSETS.mobility.vanEjecutivaH1, isPrimary: true, version: 1 },
   },
   {
     id: '00000000-0000-4000-8000-000000000403',
@@ -1751,7 +1765,7 @@ export const SHOWCASE_MOBILITY: MobilityPublicItemDto[] = [
     description:
       'Estabilidad superior en rutas interandinas, asientos semi-cama 140°, cabina insonorizada, audio dedicado para Guía Oficial DIRCETUR y freno hidrodinámico.',
     capacity: 36,
-    image: { id: 'm3', url: PERU_ASSETS.colca, isPrimary: true, version: 1 },
+    image: { id: 'm3', url: PERU_ASSETS.mobility.busScaniaIrizar, isPrimary: true, version: 1 },
   },
 ];
 

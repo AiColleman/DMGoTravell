@@ -510,7 +510,10 @@ export const HomePage: React.FC = () => {
             },
           ].map(({ num, icon: Icon, title, desc }) => (
             <article key={num} className="py-8 md:px-8 first:md:pl-0 last:md:pr-0 relative">
-              <span className="font-editorial text-4xl text-[#D2C6B4] absolute right-4 top-6">
+              <span
+                aria-hidden="true"
+                className="font-editorial text-4xl text-[#7B6B56] absolute right-4 top-6 select-none"
+              >
                 {num}
               </span>
               <div className="w-11 h-11 rounded-xl bg-[#F7EAE4] text-[#B84A27] flex items-center justify-center mb-5">

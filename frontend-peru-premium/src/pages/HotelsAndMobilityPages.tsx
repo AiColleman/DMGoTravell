@@ -711,6 +711,7 @@ export const MobilityFleetPage: React.FC = () => {
                 alt={u.name}
                 category="mobility"
                 seedIndex={idx}
+                hintText={`${u.name} ${u.vehicleTypeHint ?? ''}`}
                 className="w-full h-full object-cover"
               />
               <span className="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-[#12232E]/90 text-[#C89B54] text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5">

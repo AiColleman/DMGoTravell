@@ -230,30 +230,32 @@ export const AuthEditorialPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-116px)] grid grid-cols-1 lg:grid-cols-12 lg:items-start bg-[#FAF7F2]">
-      {/* Fotografía Editorial Izquierda fija al viewport para evitar saltos al cambiar de pestaña */}
-      <div className="hidden lg:block lg:col-span-6 lg:sticky lg:top-20 lg:h-[calc(100vh-116px)] lg:min-h-[540px] relative overflow-hidden bg-[#12232E]">
-        <PeruPhoto
-          src={PERU_ASSETS.peruHero}
-          alt="Machu Picchu, Cusco"
-          category="package"
-          hintText="Machu Picchu Cusco"
-          loading="eager"
-          className="absolute inset-0 w-full h-full object-cover object-center"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0B1720]/90 via-[#0B1720]/35 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 p-10 xl:p-12 text-[#FAF7F2] space-y-3">
-          <SectionEyebrow light>Portal de Viajeros · DMGOTRAVEL</SectionEyebrow>
-          <h2 className="font-editorial text-4xl xl:text-5xl font-medium leading-tight">
-            Cada gran historia en el Perú empieza con un primer paso.
-          </h2>
-          <p className="text-sm text-[#FAF7F2]/85 max-w-md leading-relaxed">
-            Gestiona tus reservas, pagos verificados en Soles y datos de viaje desde un solo lugar.
-          </p>
-          <span className="inline-flex items-center gap-1.5 text-xs text-[#C89B54] pt-1">
-            <MapPin className="w-3.5 h-3.5" />
-            Santuario Histórico de Machu Picchu · Cusco
-          </span>
+    <div className="min-h-[calc(100vh-5rem)] grid grid-cols-1 lg:grid-cols-12 bg-[#FAF7F2]">
+      {/* Fotografía Editorial Izquierda fija al alto completo bajo el header sticky (80px) */}
+      <div className="hidden lg:block lg:col-span-6 relative bg-[#12232E]">
+        <div className="sticky top-20 h-[calc(100vh-5rem)] min-h-[520px] relative overflow-hidden">
+          <PeruPhoto
+            src={PERU_ASSETS.peruHero}
+            alt="Machu Picchu, Cusco"
+            category="package"
+            hintText="Machu Picchu Cusco"
+            loading="eager"
+            className="absolute inset-0 w-full h-full object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0B1720]/90 via-[#0B1720]/35 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 px-10 pt-10 pb-12 xl:px-12 xl:pt-12 xl:pb-14 text-[#FAF7F2] space-y-3">
+            <SectionEyebrow light>Portal de Viajeros · DMGOTRAVEL</SectionEyebrow>
+            <h2 className="font-editorial text-4xl xl:text-5xl font-medium leading-tight">
+              Cada gran historia en el Perú empieza con un primer paso.
+            </h2>
+            <p className="text-sm text-[#FAF7F2]/85 max-w-md leading-relaxed">
+              Gestiona tus reservas, pagos verificados en Soles y datos de viaje desde un solo lugar.
+            </p>
+            <span className="inline-flex items-center gap-1.5 text-xs text-[#C89B54] pt-1">
+              <MapPin className="w-3.5 h-3.5" />
+              Santuario Histórico de Machu Picchu · Cusco
+            </span>
+          </div>
         </div>
       </div>
 
@@ -470,35 +472,37 @@ export const AuthEditorialPage: React.FC = () => {
             )}
           </form>
 
-          {/* Acceso Rápido Vista Previa (ideal cuando el backend aún no está levantado) */}
-          <div className="rounded-2xl border border-[#E5DDD0] bg-[#F3EDE2]/80 p-5 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#12232E]">
-              <Sparkles className="w-4 h-4 text-[#B84A27]" />
-              Acceso Rápido de Exploración {apiOnline === false ? '(API local apagada)' : '(Vista Previa)'}
+          {/* Acceso Rápido Vista Previa: solo visible en desarrollo o si se habilita explícitamente */}
+          {(import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true') && (
+            <div className="rounded-2xl border border-[#E5DDD0] bg-[#F3EDE2]/80 p-5 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#12232E]">
+                <Sparkles className="w-4 h-4 text-[#B84A27]" />
+                Acceso Rápido de Exploración {apiOnline === false ? '(API local apagada)' : '(Vista Previa)'}
+              </div>
+              <p className="text-[11px] text-[#5C6B73] leading-relaxed">
+                Explora de inmediato el flujo completo del Portal del Viajero o la Consola Ejecutiva
+                Administrativa:
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => void handleDemoQuickAccess('client')}
+                  className="py-2.5 px-3.5 rounded-xl bg-[#FFFCF8] border border-[#D2C6B4] hover:border-[#B84A27] text-xs font-bold text-[#12232E] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <UserRound className="w-3.5 h-3.5 text-[#B84A27]" />
+                  Entrar como Viajero
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleDemoQuickAccess('admin')}
+                  className="py-2.5 px-3.5 rounded-xl bg-[#12232E] hover:bg-[#263D4D] text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <LayoutDashboard className="w-3.5 h-3.5 text-[#C89B54]" />
+                  Entrar como Admin
+                </button>
+              </div>
             </div>
-            <p className="text-[11px] text-[#5C6B73] leading-relaxed">
-              Explora de inmediato el flujo completo del Portal del Viajero o la Consola Ejecutiva
-              Administrativa:
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => void handleDemoQuickAccess('client')}
-                className="py-2.5 px-3.5 rounded-xl bg-[#FFFCF8] border border-[#D2C6B4] hover:border-[#B84A27] text-xs font-bold text-[#12232E] inline-flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <UserRound className="w-3.5 h-3.5 text-[#B84A27]" />
-                Entrar como Viajero
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleDemoQuickAccess('admin')}
-                className="py-2.5 px-3.5 rounded-xl bg-[#12232E] hover:bg-[#263D4D] text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <LayoutDashboard className="w-3.5 h-3.5 text-[#C89B54]" />
-                Entrar como Admin
-              </button>
-            </div>
-          </div>
+          )}
         </div>
       </div>
     </div>
