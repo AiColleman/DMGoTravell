@@ -6,7 +6,7 @@
 |---|---|
 | **Proyecto** | DMGOTRAVEL — Sistema Web para Agencia y Operadora Turística |
 | **Fecha de ejecución (UTC)** | 2026-11-23 |
-| **Versión / Stack ejecutado** | .NET 10.0.15 (ASP.NET Core Minimal API), EF Core 10, Npgsql, PostgreSQL 16-alpine (Docker), Node.js 22, Jest 29.7, Grafana k6 (`grafana/k6:latest`), xUnit v3 |
+| **Versión / Stack ejecutado** | .NET 10.0.15 (ASP.NET Core Minimal API), EF Core 10, Npgsql, PostgreSQL 16-alpine (Docker), Node.js 22, Grafana k6 (`grafana/k6:latest`), xUnit v3 |
 | **Entorno de medición** | Host Windows local (`Release` build para k6 en `http://0.0.0.0:5194`; contenedor Docker `postgres:16-alpine` en `localhost:5432`) |
 | **Estilo y Enfoque implementado** | Cliente-Servidor + Monolito Modular (9 módulos) + Clean Architecture (4 capas: `Domain`, `Application`, `Infrastructure`, `Api`) + CQRS (MediatR + FluentValidation) |
 | **Especificaciones SDD cubiertas** | `001` Reservas, `002` Pagos/Devoluciones/Culqi, `003` Vencimiento automático, `004` Notificaciones/Resend, `005` Identidad/JWT, `006` Catálogo admin, `007` Hoteles/Alojamiento, `008` Perfil/Baja lógica, `009` Admin Reservas, `010` Clientes/Auditoría/Exportación, `011` Reportes PDF 1.4, `012` Multimedia, `013` Movilidad informativa |
@@ -43,27 +43,7 @@
 | Integración real | `DMGoTravel.Api.IntegrationTests` | 70 | **70** | 0 | Flujos HTTP E2E contra PostgreSQL 16 real, concurrencia AC07, caché AC01, seguridad RBAC, webhooks HMAC/Svix, PDF 1.4, CSV y media |
 | **Subtotal .NET** | | **103** | **103** | **0** | **100% aprobadas (0 advertencias, 0 errores de compilación)** |
 
-### 3.2 Suite Jest con TypeScript y Reporte de Cobertura (`tests/jest/`)
-
-Comando ejecutado: `npm --prefix tests/jest run test:coverage`
-
-```text
-PASS __tests__/openApiContract.test.ts
-PASS __tests__/domainRules.test.ts
-PASS __tests__/apiClient.test.ts
------------------------------|---------|----------|---------|---------|-------------------
-File                         | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
------------------------------|---------|----------|---------|---------|-------------------
-All files                    |     100 |    98.87 |     100 |     100 |
- apiClient.ts                |     100 |     87.5 |     100 |     100 | 52
- domainRules.ts              |     100 |      100 |     100 |     100 |
- openApiContractValidator.ts |     100 |      100 |     100 |     100 |
------------------------------|---------|----------|---------|---------|-------------------
-Test Suites: 3 passed, 3 total
-Tests:       20 passed, 20 total
-```
-
-- **Integración CI/CD:** Automatizada mediante GitHub Actions en [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), ejecutando build `.NET 10`, pruebas unitarias/arquitectura con cobertura, pruebas de integración sobre servicio `postgres:16-alpine` y pruebas **Jest con reporte de cobertura** en cada `push` y `pull_request`.
+- **Integración CI/CD:** Automatizada mediante GitHub Actions en [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), ejecutando build `.NET 10`, pruebas unitarias/arquitectura con cobertura, pruebas de integración sobre servicio `postgres:16-alpine` y pruebas Vitest junto con el build del frontend en cada `push` y `pull_request`.
 
 ---
 
@@ -104,12 +84,12 @@ Siguiendo la plantilla oficial definida en [`08-mediciones-de-atributos-de-calid
 | **AC01** | Rendimiento | Línea base 50 VUs: `p95 = 54.34 ms`, `2,489.9 req/s`, `0%` errores; SQL `EXPLAIN ANALYZE` `0.027–0.131 ms`. | `p95 ≤ 300 ms` en lecturas simples en operación normal. | **Aprobado** | `tests/k6/baseline-ac01.js`, `01-analisis-bd-y-cache.md`, `Sprint2QualityAttributeTests.cs` |
 | **AC02** | Disponibilidad | Fallo de auditoría/correo post-pago no revierte la confirmación (`PendingAuditEntry` + `NotificationDelivery` outbox); `/health` activo. | Fallo externo no bloquea funciones independientes ni revierte pagos. | **Aprobado** | `AdminReportsAndAuditRecoveryTests.cs`, `Phase6IntegrationsTests.cs` |
 | **AC03** | Escalabilidad | Backend 100% stateless con JWT RS256, sin sesiones en memoria; absorbe 2,000 VUs concurrentes con `0.00%` 5xx (`103,591 reqs`). | Estado en PostgreSQL sin afinidad de sesión. | **Aprobado (1 instancia)** | `tests/k6/load-2000vu.js`, `JwtTokenService.cs` *(multi-instancia pendiente de staging cloud)* |
-| **AC04** | Seguridad | JWT RS256, RBAC `admin`/`client`, rotación y detección de reúso de refresh tokens, HMAC-SHA256 en Culqi, Svix en Resend, magic bytes en media, sin secretos en Git. | 100% controles críticos aprobados; 0 secretos expuestos. | **Aprobado** | `AuthSliceTests.cs`, `AdminClientTests.cs`, `Phase6IntegrationsTests.cs`, `tests/jest/__tests__/domainRules.test.ts` |
+| **AC04** | Seguridad | JWT RS256, RBAC `admin`/`client`, rotación y detección de reúso de refresh tokens, HMAC-SHA256 en Culqi, Svix en Resend, magic bytes en media, sin secretos en Git. | 100% controles críticos aprobados; 0 secretos expuestos. | **Aprobado** | `AuthSliceTests.cs`, `AdminClientTests.cs`, `Phase6IntegrationsTests.cs` |
 | **AC05** | Privacidad y aislamiento | Acceso cruzado entre clientes rechazado (`404`/`403`), baja lógica anonimiza vistas admin, reportes PDF sin PII, incidentes con correo enmascarado (`bo***@example.test`). | Cero exposición de datos ajenos. | **Aprobado** | `SliceEndToEndTests.cs`, `ProfileSliceTests.cs`, `AdminClientTests.cs`, `AdminReportsAndAuditRecoveryTests.cs` |
 | **AC06** | Mantenibilidad | Clean Architecture + 9 módulos + SOLID + 10 patrones de diseño; **0 violaciones de dependencia**. | Cero violaciones de Clean Architecture. | **Aprobado** | `DMGoTravel.ArchitectureTests` (3/3) |
 | **AC07** | Integridad y concurrencia | 8 reservas simultáneas sobre último cupo (`1 Created / 7 Conflict / 0 sobreventas`), multi-noche hotel atómico sin reserva parcial, webhooks duplicados idempotentes (`duplicate: true`), expiración idempotente. | Cero sobreventas, cero inventario negativo, cero efectos duplicados. | **Aprobado** | `Sprint2QualityAttributeTests.cs`, `HotelAndLodgingReservationTests.cs`, `ReservationExpiryTests.cs`, `Phase6IntegrationsTests.cs` |
-| **AC08** | Interoperabilidad | OpenAPI 3.1 en `/openapi/v1.yaml` y Swagger UI en `/swagger`; 55+ `operationId` únicos; RFC 7807 `ProblemDetails` verificado en todos los errores; colección Postman lista. | Cumplimiento OpenAPI + ProblemDetails. | **Aprobado** | `tests/jest/__tests__/openApiContract.test.ts`, `tests/postman/DMGoTravel.postman_collection.json`, `Sprint2QualityAttributeTests.cs` |
+| **AC08** | Interoperabilidad | OpenAPI 3.1 en `/openapi/v1.yaml` y Swagger UI en `/swagger`; 55+ `operationId` únicos; RFC 7807 `ProblemDetails` verificado en todos los errores; colección Postman lista. | Cumplimiento OpenAPI + ProblemDetails. | **Aprobado** | `tests/postman/DMGoTravel.postman_collection.json`, `Sprint2QualityAttributeTests.cs` |
 | **AC09** | Trazabilidad | Auditoría `audit_record` fail-closed en mutaciones críticas + recuperación post-cobro + `CorrelationId` + `AuditProjection` sin secretos. | Cobertura completa de operaciones críticas con actor, entidad y UTC. | **Aprobado** | `AdminAuditTests.cs`, `ReservationPaymentAuditTests.cs`, `AdminReportsAndAuditRecoveryTests.cs` |
 | **AC10** | Usabilidad | Estados diferenciados (`pending`/`confirmed`/`completed`/`cancelled`) y mensajes claros `ProblemDetails` validados en API. | Requiere evaluación con usuarios sobre frontend React. | **Pendiente (Fase Frontend)** | Contrato de mensajes/estados verificado en API; falta sesión con usuarios en SPA React |
-| **AC11** | Testabilidad | **123/123 pruebas automatizadas** (103 xUnit + 20 Jest con 100% líneas/sentencias) ejecutables sin credenciales externas reales; CI en GitHub Actions. | Casos críticos probados sin servicios externos reales. | **Aprobado** | `.github/workflows/ci.yml`, `tests/jest/`, `tests/DMGoTravel.*Tests/` |
+| **AC11** | Testabilidad | **103/103 pruebas automatizadas** (xUnit) ejecutables sin credenciales externas reales; CI en GitHub Actions. | Casos críticos probados sin servicios externos reales. | **Aprobado** | `.github/workflows/ci.yml`, `tests/DMGoTravel.*Tests/` |
 | **AC12** | Recuperabilidad | Esquema reproducible al 100% desde 8 migraciones EF Core versionadas (probado con recreación limpia de `dmgotravel_it` en cada ejecución). | Simulacro de restauración de backup gestionado Supabase + R2 en staging/producción. | **Parcial (Reconstrucción local verificada)** | Migraciones EF Core verificadas; simulacro RTO/RPO en Supabase/R2 pendiente de aprovisionamiento cloud |

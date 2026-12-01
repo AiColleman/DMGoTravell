@@ -10,7 +10,6 @@
 | Comprobación | Resultado | Evidencia |
 |---|---|---|
 | Compilación | 0 errores, 0 advertencias | `dotnet build DMGoTravel.slnx` (2026-11-24) |
-| Suite Jest | 20/20 pruebas, 3 suites | `npm test` en `tests/jest` |
 | Pruebas .NET | 103 casos declarados (30 dominio + 3 arquitectura + 70 integración) | atributos `[Fact]`/`[Theory]` en `tests/` |
 | Ejecución .NET local | No reproducible en este entorno: testhost aborta con `Acceso denegado` | limitación del shell, no del código |
 | Pruebas de integración | Requieren PostgreSQL 16; Docker no está disponible actualmente | `docker ps` falla |
@@ -89,7 +88,6 @@ Carpeta `src/DMGoTravel.Domain/Modules/`.
 | `tests/DMGoTravel.Domain.Tests` | 10 | 30 | reglas de dominio aisladas |
 | `tests/DMGoTravel.ArchitectureTests` | 1 | 3 | reglas de dependencia Clean Architecture |
 | `tests/DMGoTravel.Api.IntegrationTests` | 18 | 70 | HTTP E2E contra PostgreSQL 16 |
-| `tests/jest` | 3 | 20 | contrato OpenAPI, reglas y cliente |
 
 ## 6. Qué NO existe o no se pudo verificar
 
