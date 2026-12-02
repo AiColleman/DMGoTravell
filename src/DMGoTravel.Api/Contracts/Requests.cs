@@ -21,4 +21,7 @@ public sealed record CreateReservationRequest(
 
 public sealed record CancelReservationRequest(long? Version = null);
 
-public sealed record StartPaymentRequest(string Method);
+public sealed record StartPaymentRequest(
+    string Method,
+    string? TokenId = null,
+    string? Email = null);

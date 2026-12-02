@@ -39,8 +39,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         {
             services.PostConfigure<ExternalProviderOptions>(options =>
             {
-                // En pruebas de integración, forzar modo simulado para Resend para evitar llamadas de red a api.resend.com
+                // En pruebas de integración, forzar modo simulado para evitar llamadas externas a Resend/Culqi
                 options.ResendApiKey = "";
+                options.CulqiSecretKey = "";
             });
         });
     }

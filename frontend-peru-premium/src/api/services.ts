@@ -269,11 +269,21 @@ export const reservationsApi = {
 };
 
 export const paymentsApi = {
-  startPayment: (reservationId: string, method: PaymentMethodType, idempotencyKey?: string) =>
+  startPayment: (
+    reservationId: string,
+    method: PaymentMethodType,
+    idempotencyKey?: string,
+    tokenId?: string,
+    email?: string
+  ) =>
     requestJson<PaymentStartResponseDto>(`/api/v1/reservations/${reservationId}/payments`, {
       method: 'POST',
       auth: true,
-      body: { method },
+      body: {
+        method,
+        ...(tokenId ? { tokenId } : {}),
+        ...(email ? { email } : {}),
+      },
       idempotent: true,
       idempotencyKey,
     }),

@@ -18,7 +18,9 @@ namespace DMGoTravel.Application.Features.Payments.StartPayment;
 public sealed record StartPaymentCommand(
     Guid ReservationId,
     string Method,
-    string IdempotencyKey) : IRequest<PaymentStartResponseDto>, IIdempotentCommand
+    string IdempotencyKey,
+    string? TokenId = null,
+    string? Email = null) : IRequest<PaymentStartResponseDto>, IIdempotentCommand
 {
     public string IdempotencyScope => "payments.start";
 
@@ -155,12 +157,19 @@ public sealed class StartPaymentCommandHandler : IRequestHandler<StartPaymentCom
                 "La reserva cambió mientras se iniciaba el pago; consulte el estado antes de reintentar.");
         }
 
+        var customerEmail = string.IsNullOrWhiteSpace(request.Email)
+            ? user.Email
+            : request.Email.Trim();
+
         var gatewayResult = await _gateway.ProcessAsync(
             new PaymentGatewayRequest(
                 reservation.PublicId,
                 reservation.Total.Amount,
                 reservation.Total.Currency,
-                attempt.Method),
+                attempt.Method,
+                request.TokenId?.Trim(),
+                customerEmail,
+                reservation.ReservationNumber),
             cancellationToken);
 
         attempt.MarkSent(gatewayResult.ProviderReference);

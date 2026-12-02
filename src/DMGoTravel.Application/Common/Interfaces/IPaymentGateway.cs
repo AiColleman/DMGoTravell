@@ -4,7 +4,10 @@ public sealed record PaymentGatewayRequest(
     Guid ReservationPublicId,
     decimal Amount,
     string Currency,
-    string Method);
+    string Method,
+    string? SourceToken = null,
+    string? CustomerEmail = null,
+    string? ReservationNumber = null);
 
 public sealed record PaymentGatewayResult(
     bool Approved,

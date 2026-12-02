@@ -36,11 +36,24 @@ public static class WebhookEndpoints
                     var root = doc.RootElement;
                     eventId = TryGetString(root, "id");
                     eventType = TryGetString(root, "type");
-                    if (root.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object)
+                    if (root.TryGetProperty("data", out var data))
                     {
-                        reference = TryGetString(data, "reference") ?? TryGetString(data, "id");
-                        currency = TryGetString(data, "currency");
-                        amount = TryGetDecimal(data, "amount");
+                        if (data.ValueKind == JsonValueKind.Object)
+                        {
+                            ExtractCulqiData(data, out reference, out currency, out amount);
+                        }
+                        else if (data.ValueKind == JsonValueKind.String)
+                        {
+                            var nestedJson = data.GetString();
+                            if (!string.IsNullOrWhiteSpace(nestedJson))
+                            {
+                                using var nestedDoc = JsonDocument.Parse(nestedJson);
+                                if (nestedDoc.RootElement.ValueKind == JsonValueKind.Object)
+                                {
+                                    ExtractCulqiData(nestedDoc.RootElement, out reference, out currency, out amount);
+                                }
+                            }
+                        }
                     }
                 }
                 catch (JsonException)
@@ -157,5 +170,22 @@ public static class WebhookEndpoints
         }
 
         return null;
+    }
+
+    private static void ExtractCulqiData(
+        JsonElement data,
+        out string? reference,
+        out string? currency,
+        out decimal? amount)
+    {
+        reference = TryGetString(data, "reference") ?? TryGetString(data, "id");
+        var culqiCurrencyCode = TryGetString(data, "currency_code");
+        currency = culqiCurrencyCode ?? TryGetString(data, "currency");
+        var rawAmount = TryGetDecimal(data, "amount");
+
+        // En webhooks reales de Culqi v2 (que incluyen currency_code), amount viene en céntimos enteros.
+        amount = rawAmount.HasValue && !string.IsNullOrWhiteSpace(culqiCurrencyCode) && rawAmount.Value == Math.Truncate(rawAmount.Value)
+            ? rawAmount.Value / 100m
+            : rawAmount;
     }
 }

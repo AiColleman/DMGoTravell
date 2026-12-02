@@ -33,8 +33,12 @@ public static class DependencyInjection
         services.AddSingleton<JwtKeyProvider>();
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
         services.AddSingleton<IPasswordHasher, PasswordHasherService>();
-        services.AddSingleton<IPaymentGateway, SimulatedPaymentGateway>();
-        services.AddSingleton<IRefundGateway, SimulatedRefundGateway>();
+        services.AddHttpClient("Culqi", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(20);
+        });
+        services.AddSingleton<IPaymentGateway, CulqiHttpPaymentGateway>();
+        services.AddSingleton<IRefundGateway, CulqiHttpRefundGateway>();
         services.AddHttpClient("Resend", client =>
         {
             client.Timeout = TimeSpan.FromSeconds(15);
@@ -53,6 +57,18 @@ public static class DependencyInjection
 
         services.Configure<ExternalProviderOptions>(options =>
         {
+            var culqiSecretKey = configuration["Culqi:SecretKey"] ?? configuration["Culqi:PrivateKey"];
+            if (!string.IsNullOrWhiteSpace(culqiSecretKey))
+            {
+                options.CulqiSecretKey = culqiSecretKey;
+            }
+
+            var culqiApiBaseUrl = configuration["Culqi:ApiBaseUrl"];
+            if (!string.IsNullOrWhiteSpace(culqiApiBaseUrl))
+            {
+                options.CulqiApiBaseUrl = culqiApiBaseUrl;
+            }
+
             var culqiSecret = configuration["Culqi:WebhookSecret"];
             if (!string.IsNullOrWhiteSpace(culqiSecret))
             {

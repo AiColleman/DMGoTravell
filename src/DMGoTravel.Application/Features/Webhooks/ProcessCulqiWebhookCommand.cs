@@ -93,7 +93,7 @@ public sealed class ProcessCulqiWebhookCommandHandler : IRequestHandler<ProcessC
 
         if (!string.IsNullOrWhiteSpace(reference))
         {
-            if (eventType is "payment.succeeded" or "charge.succeeded")
+            if (eventType is "payment.succeeded" or "charge.succeeded" or "charge.creation.succeeded")
             {
                 var attempt = await _payments.GetByProviderRequestRefAsync(reference, cancellationToken);
                 if (attempt is not null)
@@ -150,7 +150,7 @@ public sealed class ProcessCulqiWebhookCommandHandler : IRequestHandler<ProcessC
                     }
                 }
             }
-            else if (eventType is "payment.failed" or "charge.failed")
+            else if (eventType is "payment.failed" or "charge.failed" or "charge.creation.failed")
             {
                 var attempt = await _payments.GetByProviderRequestRefAsync(reference, cancellationToken);
                 if (attempt is not null)
@@ -165,7 +165,7 @@ public sealed class ProcessCulqiWebhookCommandHandler : IRequestHandler<ProcessC
                     await TryCancelAfterDefinitiveRejectionAsync(attempt, now, cancellationToken);
                 }
             }
-            else if (eventType is "refund.succeeded")
+            else if (eventType is "refund.succeeded" or "refund.creation.succeeded")
             {
                 var refund = await _refunds.GetByProviderRefundIdAsync(reference, cancellationToken);
                 if (refund is null)
@@ -184,7 +184,7 @@ public sealed class ProcessCulqiWebhookCommandHandler : IRequestHandler<ProcessC
                     refund.MarkExecuted(reference, now, JsonSerializer.Serialize(new { provider = "culqi", eventId, eventType }));
                 }
             }
-            else if (eventType is "refund.failed")
+            else if (eventType is "refund.failed" or "refund.creation.failed")
             {
                 var refund = await _refunds.GetByProviderRefundIdAsync(reference, cancellationToken);
                 if (refund is not null && refund.Status != RefundCase.StatusExecuted)

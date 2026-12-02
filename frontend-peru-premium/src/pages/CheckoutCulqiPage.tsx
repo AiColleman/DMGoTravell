@@ -129,7 +129,9 @@ export const CheckoutCulqiPage: React.FC = () => {
       const response = await paymentsApi.startPayment(
         reservation.id,
         method,
-        attemptIdemKeyRef.current
+        attemptIdemKeyRef.current,
+        tokenized.tokenId,
+        tokenized.email
       );
       setPaymentAttempt(response.payment);
       setProviderRef(response.providerData?.providerReference ?? tokenized.tokenId);

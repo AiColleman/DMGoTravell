@@ -24,7 +24,9 @@ public static class PaymentEndpoints
                 new StartPaymentCommand(
                     id,
                     request.Method,
-                    IdempotencyHeader.Read(httpContext)),
+                    IdempotencyHeader.Read(httpContext),
+                    request.TokenId,
+                    request.Email),
                 cancellationToken);
 
             return Results.Created($"/api/v1/payments/{result.Payment.Id}", result);
