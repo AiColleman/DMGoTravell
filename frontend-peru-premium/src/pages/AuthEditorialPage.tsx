@@ -15,7 +15,7 @@ import { authApi } from '../api/services';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { PERU_ASSETS } from '../lib/peruCatalog';
-import { PeruPhoto, SectionEyebrow } from '../components/ui/EditorialPrimitives';
+import { GoogleMark, PeruPhoto } from '../components/ui/EditorialPrimitives';
 
 type AuthViewMode = 'login' | 'register' | 'verify' | 'forgot' | 'reset';
 
@@ -244,7 +244,6 @@ export const AuthEditorialPage: React.FC = () => {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#0B1720]/90 via-[#0B1720]/35 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 px-10 pt-10 pb-12 xl:px-12 xl:pt-12 xl:pb-14 text-[#FAF7F2] space-y-3">
-            <SectionEyebrow light>Portal de Viajeros · DMGOTRAVEL</SectionEyebrow>
             <h2 className="font-editorial text-4xl xl:text-5xl font-medium leading-tight">
               Cada gran historia en el Perú empieza con un primer paso.
             </h2>
@@ -262,8 +261,7 @@ export const AuthEditorialPage: React.FC = () => {
       {/* Formulario Derecho alineado arriba para mantener fijos título y selector */}
       <div className="lg:col-span-6 flex items-start justify-center px-4 sm:px-10 pt-8 sm:pt-10 pb-12 bg-[#FAF7F2]">
         <div className="w-full max-w-md space-y-5">
-          <div className="space-y-1.5">
-            <SectionEyebrow>Portal de Acceso DMGOTRAVEL</SectionEyebrow>
+          <div className="space-y-1">
             <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#12232E]">
               {mode === 'login' && 'Qué bueno verte de nuevo'}
               {mode === 'register' && 'Crea tu cuenta de viajero'}
@@ -271,24 +269,43 @@ export const AuthEditorialPage: React.FC = () => {
               {mode === 'forgot' && 'Recupera tu contraseña'}
               {mode === 'reset' && 'Define tu nueva clave'}
             </h1>
+            <p className="text-xs text-[#5C6B73]">
+              {mode === 'login' && 'Ingresa para consultar tus reservas, pagos y comprobantes.'}
+              {mode === 'register' && 'Regístrate en segundos para reservar tours y hoteles aliados.'}
+              {mode === 'verify' && 'Confirma tu dirección de correo para activar tus reservas.'}
+              {mode === 'forgot' && 'Te enviaremos un código único para restablecer tu acceso.'}
+              {mode === 'reset' && 'Elige una contraseña segura de al menos 8 caracteres.'}
+            </p>
           </div>
 
           {/* Selector Login / Registro */}
           {(mode === 'login' || mode === 'register') && (
-            <div className="grid grid-cols-2 p-1 rounded-xl bg-[#F3EDE2] border border-[#E5DDD0]">
+            <div
+              role="group"
+              aria-label="Modo de acceso"
+              className="grid grid-cols-2 p-1 rounded-xl bg-[#F3EDE2] border border-[#E5DDD0]"
+            >
               <button
                 type="button"
+                aria-pressed={mode === 'login'}
                 onClick={() => switchMode('login')}
-                className={`py-2 rounded-lg text-xs font-bold cursor-pointer ${mode === 'login' ? 'bg-[#FFFCF8] text-[#12232E] shadow-xs' : 'text-[#5C6B73]'
-                  }`}
+                className={`py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  mode === 'login'
+                    ? 'bg-[#FFFCF8] text-[#12232E] shadow-xs'
+                    : 'text-[#5C6B73] hover:text-[#12232E]'
+                }`}
               >
                 Iniciar Sesión
               </button>
               <button
                 type="button"
+                aria-pressed={mode === 'register'}
                 onClick={() => switchMode('register')}
-                className={`py-2 rounded-lg text-xs font-bold cursor-pointer ${mode === 'register' ? 'bg-[#FFFCF8] text-[#12232E] shadow-xs' : 'text-[#5C6B73]'
-                  }`}
+                className={`py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  mode === 'register'
+                    ? 'bg-[#FFFCF8] text-[#12232E] shadow-xs'
+                    : 'text-[#5C6B73] hover:text-[#12232E]'
+                }`}
               >
                 Registrarme
               </button>
@@ -299,11 +316,16 @@ export const AuthEditorialPage: React.FC = () => {
             {mode === 'register' && (
               <>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#12232E] mb-1">
+                  <label
+                    htmlFor="auth-fullname"
+                    className="block text-[11px] font-bold text-[#12232E] mb-1.5"
+                  >
                     Nombre completo
                   </label>
                   <input
+                    id="auth-fullname"
                     type="text"
+                    autoComplete="name"
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
@@ -312,11 +334,16 @@ export const AuthEditorialPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#12232E] mb-1">
+                  <label
+                    htmlFor="auth-phone"
+                    className="block text-[11px] font-bold text-[#12232E] mb-1.5"
+                  >
                     Teléfono (opcional)
                   </label>
                   <input
+                    id="auth-phone"
                     type="tel"
+                    autoComplete="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+51 987 654 321"
@@ -328,11 +355,16 @@ export const AuthEditorialPage: React.FC = () => {
 
             {(mode === 'login' || mode === 'register' || mode === 'forgot') && (
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#12232E] mb-1">
+                <label
+                  htmlFor="auth-email"
+                  className="block text-[11px] font-bold text-[#12232E] mb-1.5"
+                >
                   Correo electrónico
                 </label>
                 <input
+                  id="auth-email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -344,8 +376,11 @@ export const AuthEditorialPage: React.FC = () => {
 
             {(mode === 'login' || mode === 'register') && (
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-[#12232E]">
+                <div className="flex items-center justify-between mb-1.5">
+                  <label
+                    htmlFor="auth-password"
+                    className="text-[11px] font-bold text-[#12232E]"
+                  >
                     Contraseña
                   </label>
                   {mode === 'login' && (
@@ -360,19 +395,22 @@ export const AuthEditorialPage: React.FC = () => {
                 </div>
                 <div className="relative">
                   <input
+                    id="auth-password"
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                     required
                     minLength={8}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Mínimo 8 caracteres"
-                    className="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
+                    className="w-full pl-3.5 pr-11 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((s) => !s)}
-                    aria-label="Mostrar u ocultar contraseña"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5C6B73] cursor-pointer"
+                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    aria-pressed={showPassword}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-[#5C6B73] hover:text-[#12232E] hover:bg-[#EFE8DC]/70 transition-colors cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -397,11 +435,16 @@ export const AuthEditorialPage: React.FC = () => {
             {(mode === 'verify' || mode === 'reset') && (
               <div className="space-y-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#12232E] mb-1">
+                  <label
+                    htmlFor="auth-otp-token"
+                    className="block text-[11px] font-bold text-[#12232E] mb-1.5"
+                  >
                     Código de verificación de un solo uso
                   </label>
                   <input
+                    id="auth-otp-token"
                     type="text"
+                    autoComplete="one-time-code"
                     required
                     value={token}
                     onChange={(e) => setToken(e.target.value)}
@@ -412,11 +455,16 @@ export const AuthEditorialPage: React.FC = () => {
 
                 {mode === 'reset' && (
                   <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-[#12232E] mb-1">
+                    <label
+                      htmlFor="auth-new-password"
+                      className="block text-[11px] font-bold text-[#12232E] mb-1.5"
+                    >
                       Nueva contraseña
                     </label>
                     <input
+                      id="auth-new-password"
                       type="password"
+                      autoComplete="new-password"
                       required
                       minLength={8}
                       value={newPassword}
@@ -464,10 +512,10 @@ export const AuthEditorialPage: React.FC = () => {
             {(mode === 'login' || mode === 'register') && (
               <a
                 href={authApi.getGoogleStartUrl(returnTo)}
-                className="w-full py-3 px-4 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] hover:border-[#12232E] text-xs font-bold text-[#12232E] flex items-center justify-center gap-2 transition-colors"
+                className="w-full py-3 px-4 rounded-xl border border-[#D8CCBA] bg-[#FAF7F2] hover:border-[#12232E] text-xs font-bold text-[#12232E] flex items-center justify-center gap-2.5 transition-colors"
               >
-                <span className="font-serif font-bold text-sm text-[#B84A27]">G</span>
-                Continuar con Google OAuth 2.0 / OIDC
+                <GoogleMark className="w-4 h-4" />
+                Continuar con Google
               </a>
             )}
           </form>

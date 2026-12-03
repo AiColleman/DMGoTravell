@@ -27,7 +27,6 @@ import {
   formatLimaDateTime,
   formatPen,
 } from '../lib/format';
-import { PERU_ASSETS } from '../lib/peruCatalog';
 import type { PaymentAttemptDto, PaymentMethodType, ReservationDto } from '../types/api';
 import {
   BookingStepIndicator,
@@ -384,39 +383,59 @@ export const CheckoutCulqiPage: React.FC = () => {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="group" aria-label="Método de pago">
               <button
                 type="button"
+                aria-pressed={method === 'card'}
                 disabled={isPaymentBlocked}
                 onClick={() => handleMethodChange('card')}
-                className={`p-4 rounded-xl border text-left flex items-center gap-3 cursor-pointer disabled:opacity-50 ${
+                className={`p-4 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors cursor-pointer disabled:opacity-50 ${
                   method === 'card'
                     ? 'border-[#12232E] bg-[#12232E] text-white'
-                    : 'border-[#E5DDD0] bg-[#FAF7F2] text-[#12232E]'
+                    : 'border-[#E5DDD0] bg-[#FAF7F2] hover:border-[#12232E]/45 text-[#12232E]'
                 }`}
               >
-                <CreditCard className="w-5 h-5 shrink-0 text-[#C89B54]" />
-                <div>
-                  <p className="text-xs font-bold">Tarjeta Crédito / Débito</p>
-                  <p className="text-[11px] opacity-75">Visa, Mastercard, Amex, Diners</p>
-                </div>
+                <span className="flex items-center gap-3 min-w-0">
+                  <CreditCard className="w-5 h-5 shrink-0 text-[#C89B54]" />
+                  <span className="min-w-0">
+                    <span className="block text-xs font-bold">Tarjeta Crédito / Débito</span>
+                    <span
+                      className={`block text-[11px] ${
+                        method === 'card' ? 'text-white/85' : 'text-[#5C6B73]'
+                      }`}
+                    >
+                      Visa, Mastercard, Amex, Diners
+                    </span>
+                  </span>
+                </span>
+                {method === 'card' && <CheckCircle2 className="w-4 h-4 shrink-0 text-[#C89B54]" />}
               </button>
 
               <button
                 type="button"
+                aria-pressed={method === 'yape'}
                 disabled={isPaymentBlocked}
                 onClick={() => handleMethodChange('yape')}
-                className={`p-4 rounded-xl border text-left flex items-center gap-3 cursor-pointer disabled:opacity-50 ${
+                className={`p-4 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors cursor-pointer disabled:opacity-50 ${
                   method === 'yape'
                     ? 'border-[#6B217E] bg-[#6B217E] text-white'
-                    : 'border-[#E5DDD0] bg-[#FAF7F2] text-[#12232E]'
+                    : 'border-[#E5DDD0] bg-[#FAF7F2] hover:border-[#6B217E]/45 text-[#12232E]'
                 }`}
               >
-                <Smartphone className="w-5 h-5 shrink-0 text-[#E5B8F4]" />
-                <div>
-                  <p className="text-xs font-bold">Yape Instantáneo</p>
-                  <p className="text-[11px] opacity-75">Tokenización oficial sin exponer claves</p>
-                </div>
+                <span className="flex items-center gap-3 min-w-0">
+                  <Smartphone className="w-5 h-5 shrink-0 text-[#E5B8F4]" />
+                  <span className="min-w-0">
+                    <span className="block text-xs font-bold">Yape Instantáneo</span>
+                    <span
+                      className={`block text-[11px] ${
+                        method === 'yape' ? 'text-white/85' : 'text-[#5C6B73]'
+                      }`}
+                    >
+                      Tokenización oficial sin exponer claves
+                    </span>
+                  </span>
+                </span>
+                {method === 'yape' && <CheckCircle2 className="w-4 h-4 shrink-0 text-[#E5B8F4]" />}
               </button>
             </div>
 
@@ -508,21 +527,18 @@ export const CheckoutCulqiPage: React.FC = () => {
         {/* Resumen Fijo y Centrado de la Orden */}
         <aside className="lg:col-span-5 lg:self-stretch">
           <div className="lg:sticky lg:top-20 lg:py-2">
-            <div className="hairline-card rounded-3xl overflow-hidden shadow-lg border-[#D8CCBA]">
-              <div className="h-40 relative">
+            <div className="hairline-card rounded-2xl overflow-hidden shadow-[0_20px_44px_-20px_rgba(18,35,46,0.18)] border-[#D8CCBA]">
+              <div className="h-40 relative bg-[#12232E]">
                 <PeruPhoto
-                  src={PERU_ASSETS.cusco}
+                  src={null}
                   alt="Resumen de reserva"
                   category="tour"
-                  hintText={reservation.offerNameHint || 'Ayacucho'}
+                  hintText={`${reservation.offerNameHint || ''} ${reservation.lodging?.hotelName || 'Perú'}`}
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0B1720]/85 via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0B1720]/88 via-[#0B1720]/20 to-transparent" />
                 <div className="absolute bottom-4 left-5 right-5 text-[#FAF7F2]">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#C89B54]">
-                    Resumen de tu Viaje
-                  </span>
-                  <p className="font-editorial text-2xl font-medium mt-0.5">
+                  <p className="font-editorial text-2xl font-medium">
                     Orden #{reservation.reservationNumber}
                   </p>
                 </div>

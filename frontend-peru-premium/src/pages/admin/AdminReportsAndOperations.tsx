@@ -49,7 +49,6 @@ import type {
 } from '../../types/api';
 import {
   PaginationControls,
-  SectionEyebrow,
   StatusPill,
 } from '../../components/ui/EditorialPrimitives';
 
@@ -711,8 +710,7 @@ export const AdminReportsPage: React.FC = () => {
     <div className="space-y-7">
       {/* Cabecera Ejecutiva */}
       <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-[#E5DDD0]">
-        <div className="space-y-1.5">
-          <SectionEyebrow>Resumen Ejecutivo y Financiero</SectionEyebrow>
+        <div className="space-y-1">
           <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#12232E]">
             Reportes Financieros y PDF Oficial
           </h1>
@@ -767,10 +765,14 @@ export const AdminReportsPage: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
           <div className="lg:col-span-2">
-            <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+            <label
+              htmlFor="report-from"
+              className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+            >
               Fecha inicial
             </label>
             <input
+              id="report-from"
               type="date"
               required
               value={from}
@@ -780,10 +782,14 @@ export const AdminReportsPage: React.FC = () => {
           </div>
 
           <div className="lg:col-span-2">
-            <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+            <label
+              htmlFor="report-to"
+              className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+            >
               Fecha final
             </label>
             <input
+              id="report-to"
               type="date"
               required
               min={from || undefined}
@@ -794,10 +800,14 @@ export const AdminReportsPage: React.FC = () => {
           </div>
 
           <div className="lg:col-span-3">
-            <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+            <label
+              htmlFor="report-offer"
+              className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+            >
               Tour o paquete (opcional)
             </label>
             <select
+              id="report-offer"
               aria-label="Filtrar reporte por oferta turística"
               value={offerId}
               onChange={(e) => setOfferId(e.target.value)}
@@ -813,10 +823,14 @@ export const AdminReportsPage: React.FC = () => {
           </div>
 
           <div className="lg:col-span-3">
-            <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+            <label
+              htmlFor="report-hotel"
+              className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+            >
               Hotel aliado (opcional)
             </label>
             <select
+              id="report-hotel"
               aria-label="Filtrar reporte por hotel contratado"
               value={hotelId}
               onChange={(e) => setHotelId(e.target.value)}
@@ -1019,7 +1033,12 @@ export const AdminReportsPage: React.FC = () => {
               Ninguna reserva del período incluyó alojamiento aliado.
             </p>
           ) : (
-            <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Desglose de alojamiento por hotel aliado"
+              className="space-y-2 max-h-[380px] overflow-y-auto pr-1"
+            >
               {s.byHotel.map((h) => (
                 <div
                   key={h.hotelId}
@@ -1054,7 +1073,12 @@ export const AdminReportsPage: React.FC = () => {
             </p>
           </div>
         </div>
-        <div className="overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Tabla de reservas del reporte"
+          className="overflow-x-auto"
+        >
           <table className="w-full text-left text-xs">
             <thead className="bg-[#FAF7F2] text-[11px] font-semibold text-[#5C6B73] border-b border-[#E5DDD0]">
               <tr>
@@ -1078,7 +1102,7 @@ export const AdminReportsPage: React.FC = () => {
               ) : (
                 rows.map((r) => (
                   <tr key={r.reservationId} className="hover:bg-[#FAF7F2]/60 transition-colors">
-                    <td className="px-5 py-3.5 font-mono font-bold text-[#12232E]">
+                    <td className="px-5 py-3.5 font-mono font-bold text-[#12232E] whitespace-nowrap">
                       {r.reservationNumber}
                     </td>
                     <td className="px-5 py-3.5 whitespace-nowrap text-[#5C6B73]">
@@ -1086,16 +1110,16 @@ export const AdminReportsPage: React.FC = () => {
                     </td>
                     <td className="px-5 py-3.5 font-medium text-[#12232E]">{r.offerName}</td>
                     <td className="px-5 py-3.5 text-[#5C6B73]">{r.hotelName || 'Sin hotel'}</td>
-                    <td className="px-5 py-3.5">
+                    <td className="px-5 py-3.5 whitespace-nowrap">
                       <StatusPill status={r.status} size="sm" />
                     </td>
-                    <td className="px-5 py-3.5 text-right tabular-nums">
+                    <td className="px-5 py-3.5 text-right tabular-nums whitespace-nowrap">
                       {formatCurrencyAmount(r.touristSubtotal, r.currency)}
                     </td>
-                    <td className="px-5 py-3.5 text-right tabular-nums text-[#1B5E4A]">
+                    <td className="px-5 py-3.5 text-right tabular-nums text-[#1B5E4A] whitespace-nowrap">
                       {formatCurrencyAmount(r.lodgingSubtotal, r.currency)}
                     </td>
-                    <td className="px-5 py-3.5 text-right font-bold tabular-nums text-[#12232E]">
+                    <td className="px-5 py-3.5 text-right font-bold tabular-nums text-[#12232E] whitespace-nowrap">
                       {formatCurrencyAmount(r.total, r.currency)}
                     </td>
                   </tr>
@@ -1363,8 +1387,7 @@ export const AdminOperationsPage: React.FC = () => {
     <div className="space-y-6">
       {/* Cabecera */}
       <div className="pb-5 border-b border-[#E5DDD0] flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <SectionEyebrow>Atención y Control Operativo</SectionEyebrow>
+        <div className="space-y-1">
           <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#12232E]">
             Gestión de Reservas
           </h1>
@@ -1391,11 +1414,12 @@ export const AdminOperationsPage: React.FC = () => {
 
       {/* Pestañas rápidas por estado + Buscador limpio */}
       <div className="hairline-card rounded-2xl p-5 bg-white space-y-4">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div role="group" aria-label="Filtrar por estado de reserva" className="flex flex-wrap items-center gap-1.5">
           {statusTabs.map((tab) => (
             <button
               key={tab.key}
               type="button"
+              aria-pressed={statusFilter === tab.key}
               onClick={() => {
                 setStatusFilter(tab.key);
                 setResPage(1);
@@ -1416,10 +1440,14 @@ export const AdminOperationsPage: React.FC = () => {
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end pt-2 border-t border-[#E5DDD0]/70"
         >
           <div className="lg:col-span-4">
-            <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+            <label
+              htmlFor="admin-res-email"
+              className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+            >
               Correo del viajero
             </label>
             <input
+              id="admin-res-email"
               type="text"
               value={clientEmailFilter}
               onChange={(e) => setClientEmailFilter(e.target.value)}
@@ -1429,10 +1457,14 @@ export const AdminOperationsPage: React.FC = () => {
           </div>
 
           <div className="lg:col-span-3">
-            <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+            <label
+              htmlFor="admin-res-code"
+              className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+            >
               Código de reserva
             </label>
             <input
+              id="admin-res-code"
               type="text"
               value={reservationIdFilter}
               onChange={(e) => setReservationIdFilter(e.target.value)}
@@ -1442,10 +1474,14 @@ export const AdminOperationsPage: React.FC = () => {
           </div>
 
           <div className="lg:col-span-3">
-            <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+            <label
+              htmlFor="admin-res-hotel"
+              className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+            >
               Hotel aliado
             </label>
             <select
+              id="admin-res-hotel"
               value={hotelIdFilter}
               onChange={(e) => setHotelIdFilter(e.target.value)}
               className="w-full px-3 py-2 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
@@ -1565,10 +1601,14 @@ export const AdminOperationsPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#8E2B17] mb-1">
+            <label
+              htmlFor="admin-cancel-reason"
+              className="block text-xs font-bold text-[#8E2B17] mb-1"
+            >
               Motivo de la cancelación (se enviará al cliente)
             </label>
             <textarea
+              id="admin-cancel-reason"
               rows={2}
               required
               value={cancelReason}
@@ -1592,7 +1632,7 @@ export const AdminOperationsPage: React.FC = () => {
 
       {/* Ficha de Detalle de Reserva */}
       {selectedDetail && (
-        <div className="hairline-card rounded-2xl p-6 bg-white space-y-4 border-l-4 border-l-[#B84A27]">
+        <div className="rounded-2xl p-6 bg-[#FFFCF8] border border-[#D8B4A6] space-y-4">
           <div className="flex items-center justify-between border-b border-[#E5DDD0] pb-3">
             <div className="flex items-center gap-2.5">
               <span className="font-mono text-sm font-bold text-[#12232E]">
@@ -1664,7 +1704,12 @@ export const AdminOperationsPage: React.FC = () => {
           </span>
         </div>
 
-        <div className="overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Tabla de gestión de reservas"
+          className="overflow-x-auto"
+        >
           <table className="w-full text-left text-xs">
             <thead className="bg-[#FAF7F2] text-[11px] font-semibold text-[#5C6B73] border-b border-[#E5DDD0]">
               <tr>
@@ -1672,7 +1717,7 @@ export const AdminOperationsPage: React.FC = () => {
                 <th className="px-5 py-3">Viajero</th>
                 <th className="px-5 py-3">Experiencia y Hotel</th>
                 <th className="px-5 py-3">Estado</th>
-                <th className="px-5 py-3">Total</th>
+                <th className="px-5 py-3 text-right">Total</th>
                 <th className="px-5 py-3 text-right">Acciones</th>
               </tr>
             </thead>
@@ -1686,7 +1731,7 @@ export const AdminOperationsPage: React.FC = () => {
               ) : (
                 visibleReservations.map((res) => (
                   <tr key={res.id} className="hover:bg-[#FAF7F2]/60 transition-colors">
-                    <td className="px-5 py-4 font-mono font-bold text-[#12232E]">
+                    <td className="px-5 py-4 font-mono font-bold text-[#12232E] whitespace-nowrap">
                       {res.reservationNumber}
                     </td>
                     <td className="px-5 py-4">
@@ -1705,10 +1750,10 @@ export const AdminOperationsPage: React.FC = () => {
                         {res.lodging ? res.lodging.hotelName : 'Sin alojamiento aliado'}
                       </p>
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="px-5 py-4 whitespace-nowrap">
                       <StatusPill status={res.status} size="sm" />
                     </td>
-                    <td className="px-5 py-4 font-bold tabular-nums text-[#12232E]">
+                    <td className="px-5 py-4 font-bold tabular-nums text-[#12232E] text-right whitespace-nowrap">
                       {formatPen(res.total)}
                     </td>
                     <td className="px-5 py-4 text-right">
@@ -1859,8 +1904,7 @@ export const AdminRefundsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="pb-5 border-b border-[#E5DDD0] flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <SectionEyebrow>Atención Financiera al Viajero</SectionEyebrow>
+        <div className="space-y-1">
           <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#12232E]">
             Devoluciones y Reembolsos
           </h1>
@@ -1905,7 +1949,7 @@ export const AdminRefundsPage: React.FC = () => {
       </div>
 
       {/* Filtro rápido */}
-      <div className="flex flex-wrap gap-1.5">
+      <div role="group" aria-label="Filtrar devoluciones por estado" className="flex flex-wrap gap-1.5">
         {[
           { key: 'all', label: 'Todas las solicitudes' },
           { key: 'open', label: 'Por autorizar' },
@@ -1915,6 +1959,7 @@ export const AdminRefundsPage: React.FC = () => {
           <button
             key={tab.key}
             type="button"
+            aria-pressed={filterStatus === tab.key}
             onClick={() => setFilterStatus(tab.key)}
             className={`px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${
               filterStatus === tab.key
@@ -2055,8 +2100,7 @@ export const AdminNotificationsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="pb-5 border-b border-[#E5DDD0] flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <SectionEyebrow>Comunicaciones con el Viajero</SectionEyebrow>
+        <div className="space-y-1">
           <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#12232E]">
             Correos y Avisos Transaccionales
           </h1>
@@ -2086,10 +2130,11 @@ export const AdminNotificationsPage: React.FC = () => {
           onSubmit={handleConfirmResendIncident}
           className="rounded-2xl bg-[#FBF4E4] border border-[#E8D2A0] p-5 space-y-3 text-xs"
         >
-          <p className="font-bold text-[#7A4E0D] text-sm">
+          <label htmlFor="admin-resend-reason" className="font-bold text-[#7A4E0D] text-sm block">
             Reenviar correo a {resendTarget.recipientMasked}
-          </p>
+          </label>
           <input
+            id="admin-resend-reason"
             type="text"
             value={resendReason}
             onChange={(e) => setResendReason(e.target.value)}

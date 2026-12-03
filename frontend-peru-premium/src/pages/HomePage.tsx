@@ -6,12 +6,13 @@ import {
   Bus,
   Calendar,
   Compass,
+  CreditCard,
   Hotel,
   Layers,
   MapPin,
   Search,
   ShieldCheck,
-  Sparkles,
+  Star,
   Users,
 } from 'lucide-react';
 import { catalogApi, hotelsApi, mobilityApi } from '../api/services';
@@ -32,7 +33,6 @@ import {
   ExperienceCard,
   HotelEditorialCard,
   PeruPhoto,
-  SectionEyebrow,
 } from '../components/ui/EditorialPrimitives';
 
 const HERO_SCENES = [
@@ -138,17 +138,15 @@ export const HomePage: React.FC = () => {
     <div>
       {/* ================= HERO EDITORIAL ASIMÉTRICO (OPTIMIZADO ABOVE-THE-FOLD) ================= */}
       <section className="relative overflow-hidden border-b border-[#E5DDD0] editorial-grain">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-6 pb-12 lg:pt-8 lg:pb-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-7 pb-12 lg:pt-10 lg:pb-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Columna Editorial */}
-          <div className="lg:col-span-6 space-y-5">
-            <SectionEyebrow>Perú, desde una mirada editorial</SectionEyebrow>
-
-            <h1 className="font-editorial text-4xl sm:text-5xl lg:text-[56px] leading-[1.03] font-medium text-[#12232E]">
+          <div className="lg:col-span-6 space-y-6">
+            <h1 className="font-editorial text-4xl sm:text-5xl lg:text-[56px] leading-[1.04] font-medium text-[#12232E]">
               El viaje empieza por un lugar que{' '}
               <em className="italic font-normal text-[#B84A27]">te conmueve.</em>
             </h1>
 
-            <p className="text-sm sm:text-[15px] text-[#5C6B73] leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-[15px] text-[#4A5961] leading-relaxed max-w-xl">
               Recorridos de autor por Cusco, Ayacucho, Arequipa y Lima. Combina tu experiencia
               turística y casonas boutique aliadas en una sola reserva con disponibilidad e importe
               oficial garantizados en Soles.
@@ -157,7 +155,7 @@ export const HomePage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 to="/tours"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#B84A27] hover:bg-[#943618] text-white text-sm font-semibold shadow-sm transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#B84A27] hover:bg-[#943618] text-white text-sm font-semibold shadow-xs transition-colors"
               >
                 Explorar Tours
                 <ArrowRight className="w-4 h-4" />
@@ -171,94 +169,118 @@ export const HomePage: React.FC = () => {
               </Link>
             </div>
 
-            {/* Indicadores de Confianza en 1 sola línea limpia */}
-            <div className="pt-4 border-t border-[#E5DDD0] grid grid-cols-3 gap-3 sm:gap-5 max-w-xl">
-              <div>
-                <span className="block font-editorial text-xl sm:text-2xl font-semibold text-[#12232E] whitespace-nowrap">
-                  ★ 4.9 / 5
+            {/* Franja de Respaldo Operativo (sin desborde en móvil) */}
+            <div className="pt-5 border-t border-[#E2D8C8] grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4 max-w-xl">
+              <div className="flex items-start gap-2.5">
+                <span className="w-8 h-8 rounded-lg bg-[#FBF4E4] border border-[#E8D2A0] text-[#943618] flex items-center justify-center shrink-0 mt-0.5">
+                  <Star className="w-4 h-4 fill-current" />
                 </span>
-                <p className="text-[11px] text-[#5C6B73] mt-0.5 leading-snug">
-                  +1,200 viajeros atendidos
-                </p>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#12232E] tabular-nums">4.9 / 5 verificado</p>
+                  <p className="text-[11px] text-[#5C6B73] leading-snug">
+                    +1,200 viajeros atendidos
+                  </p>
+                </div>
               </div>
-              <div>
-                <span className="block font-editorial text-xl sm:text-2xl font-semibold text-[#B84A27] whitespace-nowrap">
-                  100% Soles
+
+              <div className="flex items-start gap-2.5">
+                <span className="w-8 h-8 rounded-lg bg-[#F7EAE4] border border-[#E5C5B8] text-[#B84A27] flex items-center justify-center shrink-0 mt-0.5">
+                  <ShieldCheck className="w-4 h-4" />
                 </span>
-                <p className="text-[11px] text-[#5C6B73] mt-0.5 leading-snug">
-                  Tarifa fija sin cargos ocultos
-                </p>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#12232E]">100% en Soles (PEN)</p>
+                  <p className="text-[11px] text-[#5C6B73] leading-snug">
+                    Tarifa fija sin cargos ocultos
+                  </p>
+                </div>
               </div>
-              <div>
-                <span className="block font-editorial text-xl sm:text-2xl font-semibold text-[#1B5E4A] whitespace-nowrap">
-                  Tarjeta &amp; Yape
+
+              <div className="flex items-start gap-2.5">
+                <span className="w-8 h-8 rounded-lg bg-[#E7F3EE] border border-[#B6DEC9] text-[#15523F] flex items-center justify-center shrink-0 mt-0.5">
+                  <CreditCard className="w-4 h-4" />
                 </span>
-                <p className="text-[11px] text-[#5C6B73] mt-0.5 leading-snug">
-                  Confirmación inmediata
-                </p>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#12232E]">Tarjeta y Yape</p>
+                  <p className="text-[11px] text-[#5C6B73] leading-snug">
+                    Confirmación inmediata
+                  </p>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Columna Fotográfica Interactiva */}
+          {/* Columna Fotográfica Interactiva con Cross-Fade Precargado */}
           <div className="lg:col-span-6">
             <div
               onMouseEnter={() => setHeroPaused(true)}
               onMouseLeave={() => setHeroPaused(false)}
               onFocus={() => setHeroPaused(true)}
               onBlur={() => setHeroPaused(false)}
-              className="relative rounded-3xl overflow-hidden border border-[#E5DDD0] shadow-2xl h-[340px] sm:h-[395px] lg:h-[410px] bg-[#12232E] group"
+              className="relative rounded-2xl overflow-hidden border border-[#D8CCBA] shadow-[0_22px_48px_-20px_rgba(18,35,46,0.28)] h-[340px] sm:h-[395px] lg:h-[420px] bg-[#12232E] group"
             >
-              <PeruPhoto
-                src={currentScene.image}
-                alt={currentScene.title}
-                category="tour"
-                seedIndex={sceneIdx}
-                hintText={`${currentScene.id} ${currentScene.title}`}
-                loading="eager"
-                className="w-full h-full object-cover transition-all duration-700 group-hover:scale-[1.02]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0B1720]/85 via-[#0B1720]/20 to-transparent" />
+              {HERO_SCENES.map((scene, idx) => (
+                <PeruPhoto
+                  key={scene.id}
+                  src={scene.image}
+                  alt={scene.title}
+                  category="tour"
+                  seedIndex={idx}
+                  hintText={`${scene.id} ${scene.title}`}
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ${
+                    idx === sceneIdx
+                      ? 'opacity-100 scale-100 group-hover:scale-[1.02]'
+                      : 'opacity-0 scale-[1.03] pointer-events-none'
+                  }`}
+                />
+              ))}
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0B1720]/88 via-[#0B1720]/22 to-transparent pointer-events-none" />
 
-              <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
-                <div className="px-3 py-1.5 rounded-full bg-[#12232E]/80 backdrop-blur-md border border-white/15 text-[10px] font-semibold uppercase tracking-widest text-[#FAF7F2] inline-flex items-center gap-1.5">
-                  <Sparkles className="w-3 h-3 text-[#C89B54]" />
-                  Selección Curada 2026
-                </div>
+              <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2 z-10">
+                <span className="hidden sm:inline-flex px-3 py-1.5 rounded-full bg-[#12232E]/82 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-[#FAF7F2] items-center gap-1.5">
+                  <MapPin className="w-3 h-3 text-[#C89B54]" />
+                  {currentScene.region}
+                </span>
 
                 <Link
                   to={`/tours?destination=${encodeURIComponent(
                     currentScene.id.charAt(0).toUpperCase() + currentScene.id.slice(1)
                   )}`}
-                  className="px-3 py-1.5 rounded-full bg-[#FFFCF8]/92 hover:bg-white text-[#12232E] text-[11px] font-bold inline-flex items-center gap-1 shadow-xs transition-colors"
+                  className="ml-auto px-3.5 py-1.5 rounded-full bg-[#FFFCF8]/95 hover:bg-white text-[#12232E] text-[11px] font-bold inline-flex items-center gap-1 shadow-xs transition-colors whitespace-nowrap"
                 >
                   Ver rutas en {currentScene.id.charAt(0).toUpperCase() + currentScene.id.slice(1)}
                   <ArrowUpRight className="w-3.5 h-3.5 text-[#B84A27]" />
                 </Link>
               </div>
 
-              <div className="absolute bottom-5 left-5 right-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="absolute bottom-4 sm:bottom-5 left-4 sm:left-5 right-4 sm:right-5 z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-3.5">
                 <div className="text-[#FAF7F2]">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] text-[#C89B54] font-semibold uppercase tracking-wider">
-                    <MapPin className="w-3.5 h-3.5" />
+                  <span className="sm:hidden inline-flex items-center gap-1 text-[11px] text-[#C89B54] font-semibold">
+                    <MapPin className="w-3 h-3" />
                     {currentScene.region}
                   </span>
-                  <h2 className="font-editorial text-2xl sm:text-3xl font-medium mt-1">
+                  <h2 className="font-editorial text-2xl sm:text-3xl font-medium mt-0.5 leading-tight">
                     {currentScene.title}
                   </h2>
                 </div>
 
                 {/* Selector de Escenas Peruanas */}
-                <div className="flex items-center gap-1.5 bg-[#0B1720]/70 backdrop-blur-md p-1.5 rounded-full border border-white/15 self-start sm:self-auto">
+                <div
+                  role="group"
+                  aria-label="Seleccionar región destacada"
+                  className="inline-flex items-center gap-1 bg-[#0B1720]/75 backdrop-blur-md p-1 rounded-full border border-white/15 self-start sm:self-auto"
+                >
                   {HERO_SCENES.map((sc, idx) => (
                     <button
                       key={sc.id}
                       type="button"
+                      aria-pressed={sceneIdx === idx}
                       onClick={() => setSceneIdx(idx)}
-                      className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${sceneIdx === idx
+                      className={`px-2.5 sm:px-3 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                        sceneIdx === idx
                           ? 'bg-[#B84A27] text-white'
-                          : 'text-[#FAF7F2]/75 hover:text-white'
-                        }`}
+                          : 'text-[#FAF7F2]/80 hover:text-white'
+                      }`}
                     >
                       {sc.id.charAt(0).toUpperCase() + sc.id.slice(1)}
                     </button>
@@ -272,16 +294,20 @@ export const HomePage: React.FC = () => {
 
       {/* ================= BUSCADOR FLOTANTE VISIBLE ABOVE-THE-FOLD ================= */}
       <section aria-label="Buscador de rutas turísticas" className="relative z-20 -mt-7 px-4 sm:px-8">
-        <div className="max-w-7xl mx-auto rounded-2xl border border-[#D8CCBA] bg-[#FFFCF8] shadow-[0_22px_50px_-20px_rgba(18,35,46,0.2)] p-4 sm:p-5">
+        <div className="max-w-7xl mx-auto rounded-2xl border border-[#D8CCBA] bg-[#FFFCF8] shadow-[0_20px_44px_-20px_rgba(18,35,46,0.2)] p-4 sm:p-5">
           <form
             onSubmit={handleSearch}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end"
           >
             <div className="lg:col-span-2">
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5C6B73] mb-1.5">
-                Sección
+              <label
+                htmlFor="home-search-section"
+                className="block text-[11px] font-bold text-[#4A5961] mb-1.5"
+              >
+                Modalidad
               </label>
               <select
+                id="home-search-section"
                 aria-label="Sección turística"
                 value={searchSection}
                 onChange={(e) => setSearchSection(e.target.value as 'tours' | 'paquetes')}
@@ -293,12 +319,16 @@ export const HomePage: React.FC = () => {
             </div>
 
             <div className="lg:col-span-3">
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5C6B73] mb-1.5">
-                1. Destino en Perú
+              <label
+                htmlFor="home-search-destination"
+                className="block text-[11px] font-bold text-[#4A5961] mb-1.5"
+              >
+                Destino en Perú
               </label>
               <div className="relative">
                 <MapPin className="w-4 h-4 text-[#B84A27] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <select
+                  id="home-search-destination"
                   aria-label="Destino"
                   value={destination}
                   onChange={(e) => setDestination(e.target.value)}
@@ -314,12 +344,16 @@ export const HomePage: React.FC = () => {
             </div>
 
             <div className="lg:col-span-2">
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5C6B73] mb-1.5">
-                2. Salida desde
+              <label
+                htmlFor="home-search-date"
+                className="block text-[11px] font-bold text-[#4A5961] mb-1.5"
+              >
+                Salida desde
               </label>
               <div className="relative">
                 <Calendar className="w-4 h-4 text-[#B84A27] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
+                  id="home-search-date"
                   type="date"
                   aria-label="Fecha desde"
                   min={todayLimaIso()}
@@ -331,10 +365,14 @@ export const HomePage: React.FC = () => {
             </div>
 
             <div className="lg:col-span-2">
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5C6B73] mb-1.5">
-                3. Duración máx.
+              <label
+                htmlFor="home-search-duration"
+                className="block text-[11px] font-bold text-[#4A5961] mb-1.5"
+              >
+                Duración máx.
               </label>
               <select
+                id="home-search-duration"
                 aria-label="Duración máxima"
                 value={maxDuration}
                 onChange={(e) => setMaxDuration(e.target.value)}
@@ -348,17 +386,21 @@ export const HomePage: React.FC = () => {
             </div>
 
             <div className="lg:col-span-1">
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5C6B73] mb-1.5">
-                4. PEN máx.
+              <label
+                htmlFor="home-search-price"
+                className="block text-[11px] font-bold text-[#4A5961] mb-1.5"
+              >
+                Tope PEN
               </label>
               <input
+                id="home-search-price"
                 type="number"
                 min={50}
                 step={50}
                 placeholder="S/ 800"
                 value={priceMax}
                 onChange={(e) => setPriceMax(e.target.value)}
-                className="w-full h-11 px-3 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs font-semibold text-[#12232E]"
+                className="w-full h-11 px-3 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs font-semibold text-[#12232E] tabular-nums"
               />
             </div>
 
@@ -395,13 +437,16 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* ================= BENTO EDITORIAL DE REGIONES PERUANAS ================= */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-8 py-16 sm:py-20 space-y-10">
+      <section className="max-w-7xl mx-auto px-4 sm:px-8 pt-16 pb-16 sm:pt-20 sm:pb-20 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-2">
-            <SectionEyebrow>Geografía con identidad</SectionEyebrow>
             <h2 className="font-editorial text-3xl sm:text-5xl font-medium text-[#12232E]">
               Cuatro maneras de encontrarte con el Perú
             </h2>
+            <p className="text-xs sm:text-sm text-[#5C6B73] max-w-xl">
+              Explora nuestras rutas activas por región y descubre circuitos diseñados según altitud,
+              ritmo de viaje y temporada.
+            </p>
           </div>
           <div className="flex items-center gap-4">
             <Link
@@ -426,12 +471,13 @@ export const HomePage: React.FC = () => {
             <Link
               key={dest.name}
               to={`/tours?destination=${encodeURIComponent(dest.name)}`}
-              className={`group relative rounded-2xl overflow-hidden bg-[#12232E] min-h-[220px] ${index === 0
+              className={`group relative rounded-2xl overflow-hidden bg-[#12232E] min-h-[220px] ${
+                index === 0
                   ? 'md:col-span-2 md:row-span-2'
                   : index === 3
                     ? 'md:col-span-2'
                     : ''
-                }`}
+              }`}
             >
               <PeruPhoto
                 src={dest.image}
@@ -439,19 +485,20 @@ export const HomePage: React.FC = () => {
                 category="tour"
                 seedIndex={index}
                 hintText={dest.name}
+                loading="eager"
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0B1720]/85 via-[#0B1720]/20 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0B1720]/88 via-[#0B1720]/20 to-transparent" />
 
               <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-3 text-[#FAF7F2]">
                 <div>
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-[#C89B54]">
-                    0{index + 1} · {dest.region}
+                  <span className="text-[11px] font-semibold text-[#C89B54]">
+                    {dest.region}
                   </span>
                   <h3 className="font-editorial text-2xl sm:text-3xl font-medium mt-0.5">
                     {dest.name}
                   </h3>
-                  <p className="text-xs text-[#FAF7F2]/80 mt-1">{dest.tagline}</p>
+                  <p className="text-xs text-[#FAF7F2]/85 mt-1">{dest.tagline}</p>
                 </div>
                 <span className="w-9 h-9 rounded-full bg-white/15 backdrop-blur-sm flex items-center justify-center group-hover:bg-[#B84A27] transition-colors shrink-0">
                   <ArrowUpRight className="w-4 h-4" />
@@ -462,12 +509,11 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* ================= SECCIÓN INDEPENDIENTE 1: TOURS TURÍSTICOS ================= */}
+      {/* ================= SECCIÓN 1: TOURS TURÍSTICOS ================= */}
       <section className="bg-[#F3EDE2]/65 border-t border-[#E5DDD0] py-16 sm:py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-2">
-              <SectionEyebrow>Sección Independiente · Salidas Diarias</SectionEyebrow>
               <h2 className="font-editorial text-3xl sm:text-5xl font-medium text-[#12232E]">
                 Tours Turísticos
               </h2>
@@ -494,12 +540,11 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* ================= SECCIÓN INDEPENDIENTE 2: PAQUETES TURÍSTICOS ================= */}
+      {/* ================= SECCIÓN 2: PAQUETES TURÍSTICOS ================= */}
       <section className="bg-[#FAF7F2] border-y border-[#E5DDD0] py-16 sm:py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-2">
-              <SectionEyebrow>Sección Independiente · Circuitos Multidía</SectionEyebrow>
               <h2 className="font-editorial text-3xl sm:text-5xl font-medium text-[#12232E]">
                 Paquetes Turísticos
               </h2>
@@ -518,7 +563,11 @@ export const HomePage: React.FC = () => {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div
+            className={`grid grid-cols-1 md:grid-cols-2 ${
+              featuredPackages.length === 2 ? 'lg:grid-cols-2 gap-6 lg:gap-8' : 'lg:grid-cols-3 gap-6'
+            }`}
+          >
             {featuredPackages.map((offer, idx) => (
               <ExperienceCard key={offer.id} offer={offer} seedIndex={idx + 3} />
             ))}
@@ -527,44 +576,46 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* ================= UNA SOLA INTENCIÓN DE VIAJE ================= */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-8 py-16 sm:py-20 space-y-10">
+      <section className="max-w-7xl mx-auto px-4 sm:px-8 py-16 sm:py-20 space-y-8">
         <div className="max-w-2xl space-y-2">
-          <SectionEyebrow>Experiencia de reserva sin fricción</SectionEyebrow>
           <h2 className="font-editorial text-3xl sm:text-5xl font-medium text-[#12232E]">
             Del destino a la confirmación, en una sola reserva
           </h2>
+          <p className="text-xs sm:text-sm text-[#5C6B73]">
+            Tres pasos claros con disponibilidad verificada y tarifa oficial protegida de principio a
+            fin.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 border-y border-[#E5DDD0] divide-y md:divide-y-0 md:divide-x divide-[#E5DDD0]">
           {[
             {
-              num: '01',
+              step: 'Paso 1',
               icon: Compass,
               title: 'Elige salida y viajeros',
               desc: 'Selecciona tu fecha programada en horario de Lima y verifica cupos reales al instante.',
             },
             {
-              num: '02',
+              step: 'Paso 2',
               icon: Hotel,
               title: 'Suma hotel aliado opcional',
               desc: 'Agrega una habitación compatible cerca de la Plaza Mayor en la misma solicitud de viaje.',
             },
             {
-              num: '03',
+              step: 'Paso 3',
               icon: Layers,
               title: 'Tarifa congelada y pago Culqi',
               desc: 'Garantizamos tu precio en Soles (PEN) durante 15 minutos mientras pagas con tarjeta o Yape.',
             },
-          ].map(({ num, icon: Icon, title, desc }) => (
-            <article key={num} className="py-8 md:px-8 first:md:pl-0 last:md:pr-0 relative">
-              <span
-                aria-hidden="true"
-                className="font-editorial text-4xl text-[#7B6B56] absolute right-4 top-6 select-none"
-              >
-                {num}
-              </span>
-              <div className="w-11 h-11 rounded-xl bg-[#F7EAE4] text-[#B84A27] flex items-center justify-center mb-5">
-                <Icon className="w-5 h-5" />
+          ].map(({ step, icon: Icon, title, desc }) => (
+            <article key={step} className="py-8 md:px-8 first:md:pl-0 last:md:pr-0">
+              <div className="flex items-center justify-between gap-3 mb-5">
+                <div className="w-11 h-11 rounded-xl bg-[#F7EAE4] text-[#B84A27] flex items-center justify-center">
+                  <Icon className="w-5 h-5" />
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-[#F3EDE2] text-[#4A5961] text-[11px] font-semibold">
+                  {step}
+                </span>
               </div>
               <h3 className="font-editorial text-2xl font-medium text-[#12232E]">{title}</h3>
               <p className="text-xs sm:text-sm text-[#5C6B73] leading-relaxed mt-2">{desc}</p>
@@ -587,57 +638,87 @@ export const HomePage: React.FC = () => {
           </div>
           <Link
             to="/politicas?section=terms"
-            className="text-xs font-bold text-[#B84A27] hover:underline shrink-0"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B84A27] hover:underline shrink-0"
           >
-            Ver condiciones de viaje →
+            Ver condiciones de viaje
+            <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       </section>
 
-      {/* ================= CASONAS & HOTELES ALIADOS ================= */}
+      {/* ================= CASONAS & HOTELES ALIADOS (SELECCIÓN DESTACADA + DIRECTORIO) ================= */}
       {hotels.length > 0 && (
         <section className="bg-[#FAF7F2] pb-16 sm:pb-20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="space-y-2">
-                <SectionEyebrow>
-                  Alojamiento Oficial en Ayacucho · {DMGO_AGENCY_CONTACT.socialHandle}
-                </SectionEyebrow>
                 <h2 className="font-editorial text-3xl sm:text-5xl font-medium text-[#12232E]">
                   Hoteles Aliados de DM GO TRAVEL en Huamanga
                 </h2>
                 <p className="text-xs sm:text-sm text-[#5C6B73] max-w-2xl">
-                  Conoce nuestras 9 propiedades aliadas en torno a la Plaza Mayor de Ayacucho,
-                  listas para sumar a tu tour o paquete turístico en una misma reserva.
+                  Conoce nuestras {hotels.length} propiedades aliadas en torno a la Plaza Mayor de
+                  Ayacucho ({DMGO_AGENCY_CONTACT.socialHandle}), listas para sumar a tu tour o
+                  paquete turístico en una misma reserva.
                 </p>
               </div>
               <Link
                 to="/hoteles"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1B5E4A] hover:underline shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#B6DEC9] bg-[#E7F3EE]/70 hover:bg-[#1B5E4A] text-xs font-bold text-[#15523F] hover:text-white transition-colors self-start sm:self-auto shrink-0"
               >
-                Abrir catálogo hotelero completo ({hotels.length})
+                Ver los {hotels.length} hoteles aliados
                 <ArrowUpRight className="w-4 h-4" />
               </Link>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {hotels.map((hotel, idx) => (
+              {hotels.slice(0, 3).map((hotel, idx) => (
                 <HotelEditorialCard key={hotel.id} hotel={hotel} seedIndex={idx} />
               ))}
             </div>
+
+            {hotels.length > 3 && (
+              <div className="hairline-card rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="space-y-2">
+                  <p className="text-xs font-bold text-[#12232E]">
+                    Más propiedades aliadas verificadas en el centro histórico de Ayacucho:
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {hotels.slice(3).map((hotel) => (
+                      <Link
+                        key={hotel.id}
+                        to={`/hoteles/${hotel.id}`}
+                        className="px-3 py-1.5 rounded-full bg-[#FAF7F2] hover:bg-[#E7F3EE] border border-[#E5DDD0] hover:border-[#1B5E4A]/40 text-xs font-medium text-[#12232E] hover:text-[#15523F] transition-colors"
+                      >
+                        {hotel.name}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+
+                <Link
+                  to="/hoteles"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1B5E4A] hover:underline shrink-0"
+                >
+                  Comparar tarifas y habitaciones ({hotels.length})
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            )}
           </div>
         </section>
       )}
 
       {/* ================= RESEÑAS VERIFICADAS DE VIAJEROS (PRUEBA SOCIAL) ================= */}
       <section className="bg-[#F3EDE2]/60 border-t border-[#E5DDD0] py-16 sm:py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-2">
-              <SectionEyebrow>Experiencias Reales · Calificación 4.9 / 5</SectionEyebrow>
               <h2 className="font-editorial text-3xl sm:text-5xl font-medium text-[#12232E]">
                 Lo que cuentan quienes ya viajaron con nosotros
               </h2>
+              <p className="text-xs sm:text-sm text-[#5C6B73]">
+                Experiencias reales en ruta con calificación promedio de 4.9 sobre 5.
+              </p>
             </div>
             <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#FFFCF8] border border-[#D8CCBA] text-xs font-semibold text-[#15523F] self-start sm:self-auto">
               <ShieldCheck className="w-4 h-4" />
@@ -675,8 +756,14 @@ export const HomePage: React.FC = () => {
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#943618] font-bold tracking-widest" aria-label="5 de 5 estrellas">
-                      ★★★★★
+                    <span
+                      role="img"
+                      className="inline-flex items-center gap-1 text-[#B84A27]"
+                      aria-label="5 de 5 estrellas"
+                    >
+                      {Array.from({ length: 5 }).map((_, starIdx) => (
+                        <Star key={starIdx} className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                      ))}
                     </span>
                     <span className="px-2.5 py-0.5 rounded-full bg-[#E7F3EE] text-[#15523F] text-[10px] font-bold">
                       Viaje verificado
@@ -700,14 +787,13 @@ export const HomePage: React.FC = () => {
 
       {/* ================= MOVILIDAD INFORMATIVA ================= */}
       <section className="bg-[#12232E] text-[#FAF7F2] py-16 sm:py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-2">
-              <SectionEyebrow light>Seguridad en Ruta · Flota Certificada</SectionEyebrow>
               <h2 className="font-editorial text-3xl sm:text-5xl font-medium text-[#FAF7F2]">
                 Flota turística propia y certificada
               </h2>
-              <p className="text-xs sm:text-sm text-[#FAF7F2]/75 max-w-2xl">
+              <p className="text-xs sm:text-sm text-[#FAF7F2]/80 max-w-2xl">
                 Unidades dedicadas exclusivamente a la operación de nuestros tours y paquetes
                 (información técnica de referencia; no constituye alquiler vehicular independiente).
               </p>
@@ -725,9 +811,9 @@ export const HomePage: React.FC = () => {
             {mobility.map((unit, idx) => (
               <article
                 key={unit.id}
-                className="rounded-2xl overflow-hidden bg-white/5 border border-white/10 flex flex-col"
+                className="rounded-2xl overflow-hidden bg-white/[0.06] border border-white/12 flex flex-col"
               >
-                <div className="h-48 relative overflow-hidden">
+                <div className="h-48 relative overflow-hidden bg-[#0B1720]">
                   <PeruPhoto
                     src={unit.image?.url}
                     alt={unit.name}
@@ -742,16 +828,16 @@ export const HomePage: React.FC = () => {
                 </div>
                 <div className="p-5 flex-1 flex flex-col">
                   <h3 className="font-editorial text-xl font-medium text-white">{unit.name}</h3>
-                  <p className="text-xs text-[#FAF7F2]/70 leading-relaxed mt-2 flex-1">
+                  <p className="text-xs text-[#FAF7F2]/78 leading-relaxed mt-2 flex-1">
                     {unit.description}
                   </p>
-                  <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-[#C89B54]">
+                  <div className="mt-4 pt-3 border-t border-white/12 flex items-center justify-between text-xs text-[#C89B54]">
                     <span className="inline-flex items-center gap-1.5 font-semibold">
                       <Users className="w-3.5 h-3.5" />
                       Capacidad: {unit.capacity} pasajeros
                     </span>
-                    <span className="text-[10px] uppercase tracking-wider text-white/55">
-                      Sin tarifa de renta
+                    <span className="text-[11px] font-medium text-[#FAF7F2]/72">
+                      Incluida en ruta
                     </span>
                   </div>
                 </div>

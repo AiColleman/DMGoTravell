@@ -12,6 +12,7 @@ import {
   Maximize2,
   Mountain,
   Sparkles,
+  Star,
   Timer,
   X,
 } from 'lucide-react';
@@ -27,16 +28,16 @@ import {
 import type { CatalogOfferDto, HotelPublicItemDto } from '../../types/api';
 
 export const BrandLogo: React.FC<{ inverse?: boolean }> = ({ inverse = false }) => (
-  <span className="inline-flex items-center gap-3 select-none group">
+  <span className="inline-flex items-center gap-3 select-none group shrink-0">
     <span
-      className={`w-10 h-11 rounded-lg border flex flex-col items-center justify-center transition-colors ${inverse
+      className={`w-10 h-11 rounded-lg border flex flex-col items-center justify-center shrink-0 transition-colors ${inverse
         ? 'border-[#C89B54]/50 bg-white/5 text-[#C89B54]'
         : 'border-[#B84A27]/35 bg-[#F7EAE4]/70 text-[#B84A27] group-hover:bg-[#B84A27] group-hover:text-white'
         }`}
     >
       <Mountain className="w-5 h-5 stroke-[1.7]" />
     </span>
-    <span className="flex flex-col leading-none">
+    <span className="flex flex-col leading-none whitespace-nowrap">
       <span
         className={`text-[18px] font-bold tracking-tight ${inverse ? 'text-[#FAF7F2]' : 'text-[#12232E]'
           }`}
@@ -44,13 +45,34 @@ export const BrandLogo: React.FC<{ inverse?: boolean }> = ({ inverse = false }) 
         DMGO<span className={inverse ? 'text-[#C89B54]' : 'text-[#B84A27]'}>TRAVEL</span>
       </span>
       <span
-        className={`text-[9px] font-semibold uppercase tracking-[0.22em] mt-1.5 ${inverse ? 'text-[#FAF7F2]/65' : 'text-[#5C6B73]'
+        className={`text-[9px] font-semibold uppercase tracking-[0.2em] mt-1.5 whitespace-nowrap ${inverse ? 'text-[#FAF7F2]/65' : 'text-[#5C6B73]'
           }`}
       >
         Viajes Perú Premium
       </span>
     </span>
   </span>
+);
+
+export const GoogleMark: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className={`${className} shrink-0`}>
+    <path
+      fill="#B84A27"
+      d="M21.35 11.1H12v2.92h5.36c-.25 1.38-1.02 2.55-2.18 3.33v2.76h3.53c2.07-1.9 3.26-4.7 3.26-8.06 0-.65-.06-1.3-.18-1.95Z"
+    />
+    <path
+      fill="#1B5E4A"
+      d="M12 22c2.97 0 5.46-.98 7.28-2.66l-3.53-2.76c-.98.66-2.24 1.06-3.75 1.06-2.88 0-5.32-1.94-6.19-4.55H2.16v2.85A10.99 10.99 0 0 0 12 22Z"
+    />
+    <path
+      fill="#C89B54"
+      d="M5.81 13.09A6.6 6.6 0 0 1 5.47 11c0-.73.13-1.43.34-2.09V6.06H2.16A10.99 10.99 0 0 0 1 11c0 1.77.42 3.45 1.16 4.94l3.65-2.85Z"
+    />
+    <path
+      fill="#12232E"
+      d="M12 4.36c1.62 0 3.07.56 4.21 1.65l3.15-3.15C17.45 1.09 14.97 0 12 0A10.99 10.99 0 0 0 2.16 6.06l3.65 2.85C6.68 6.3 9.12 4.36 12 4.36Z"
+    />
+  </svg>
 );
 
 export const PeruPhoto: React.FC<{
@@ -193,7 +215,7 @@ export const StatusPill: React.FC<{ status: string; size?: 'sm' | 'md' }> = ({
   };
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border font-semibold tracking-wide uppercase ${size === 'sm' ? 'px-2.5 py-0.5 text-[10px]' : 'px-3 py-1 text-[10px]'
+      className={`inline-flex items-center gap-1.5 rounded-full border font-semibold tracking-wide uppercase whitespace-nowrap ${size === 'sm' ? 'px-2.5 py-0.5 text-[10px]' : 'px-3 py-1 text-[10px]'
         } ${entry.style}`}
     >
       <span className="w-1.5 h-1.5 rounded-full bg-current opacity-80" />
@@ -240,18 +262,33 @@ export const CountdownPill: React.FC<{ deadlineIso: string }> = ({ deadlineIso }
 };
 
 export const BookingStepIndicator: React.FC<{ currentStep: 1 | 2 | 3 }> = ({ currentStep }) => {
-  const steps: Array<{ step: 1 | 2 | 3; label: string; subtitle: string }> = [
-    { step: 1, label: '1. Configura tu viaje', subtitle: 'Fecha, viajeros y hotel opcional' },
-    { step: 2, label: '2. Pago seguro en Soles', subtitle: 'Tarjeta o Yape vía Culqi' },
-    { step: 3, label: '3. Confirmación inmediata', subtitle: 'Comprobante oficial en tu correo' },
+  const steps: Array<{ step: 1 | 2 | 3; label: string; shortLabel: string; subtitle: string }> = [
+    {
+      step: 1,
+      label: 'Configura tu viaje',
+      shortLabel: 'Configura',
+      subtitle: 'Fecha, viajeros y hotel opcional',
+    },
+    {
+      step: 2,
+      label: 'Pago seguro en Soles',
+      shortLabel: 'Pago PEN',
+      subtitle: 'Tarjeta o Yape vía Culqi',
+    },
+    {
+      step: 3,
+      label: 'Confirmación inmediata',
+      shortLabel: 'Confirmación',
+      subtitle: 'Comprobante oficial en tu correo',
+    },
   ];
 
   return (
     <nav
       aria-label="Progreso de reserva"
-      className="rounded-2xl border border-[#E5DDD0] bg-[#FFFCF8] px-4 py-3 sm:px-6 sm:py-3.5 shadow-2xs"
+      className="rounded-2xl border border-[#E2D8C8] bg-[#FFFCF8] px-3.5 py-2.5 sm:px-6 sm:py-3.5"
     >
-      <ol className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
+      <ol className="grid grid-cols-3 gap-2 sm:gap-4">
         {steps.map((item) => {
           const isCompleted = item.step < currentStep;
           const isCurrent = item.step === currentStep;
@@ -259,14 +296,14 @@ export const BookingStepIndicator: React.FC<{ currentStep: 1 | 2 | 3 }> = ({ cur
             <li
               key={item.step}
               aria-current={isCurrent ? 'step' : undefined}
-              className="flex items-center gap-3"
+              className="flex items-center gap-2 sm:gap-3 min-w-0"
             >
               <span
-                className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 transition-colors ${
+                className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 transition-colors ${
                   isCompleted
                     ? 'bg-[#1B5E4A] text-white'
                     : isCurrent
-                      ? 'bg-[#B84A27] text-white ring-4 ring-[#F7EAE4]'
+                      ? 'bg-[#B84A27] text-white ring-3 ring-[#F7EAE4]'
                       : 'bg-[#F3EDE2] text-[#5C6B73]'
                 }`}
               >
@@ -274,7 +311,7 @@ export const BookingStepIndicator: React.FC<{ currentStep: 1 | 2 | 3 }> = ({ cur
               </span>
               <div className="min-w-0">
                 <p
-                  className={`text-xs font-bold truncate ${
+                  className={`text-[11px] sm:text-xs font-bold truncate ${
                     isCurrent
                       ? 'text-[#12232E]'
                       : isCompleted
@@ -282,7 +319,8 @@ export const BookingStepIndicator: React.FC<{ currentStep: 1 | 2 | 3 }> = ({ cur
                         : 'text-[#5C6B73]'
                   }`}
                 >
-                  {item.label}
+                  <span className="sm:hidden">{item.shortLabel}</span>
+                  <span className="hidden sm:inline">{item.label}</span>
                 </p>
                 <p className="text-[11px] text-[#5C6B73] truncate hidden md:block">
                   {item.subtitle}
@@ -438,7 +476,9 @@ export const ExperienceCard: React.FC<{
 
           <span className="absolute bottom-3 left-3.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#FAF7F2] drop-shadow">
             <MapPin className="w-3.5 h-3.5 text-[#C89B54]" />
-            {destination}, Perú
+            {destination.toLowerCase().includes('perú')
+              ? `${destination} · Ruta verificada`
+              : `${destination}, Perú`}
           </span>
         </Link>
 
@@ -447,7 +487,7 @@ export const ExperienceCard: React.FC<{
           onClick={() => toggleSaved(savedPayload)}
           aria-label={saved ? `Quitar ${offer.name} de guardados` : `Guardar ${offer.name}`}
           aria-pressed={saved}
-          className={`absolute top-3.5 right-3.5 z-10 w-9 h-9 rounded-full border flex items-center justify-center shadow-sm transition-all cursor-pointer ${
+          className={`absolute top-3 right-3 z-10 w-10 h-10 sm:w-9 sm:h-9 rounded-full border flex items-center justify-center shadow-sm transition-all cursor-pointer ${
             saved
               ? 'bg-[#B84A27] border-[#B84A27] text-white'
               : 'bg-[#FFFCF8]/95 border-[#E5DDD0] text-[#12232E] hover:border-[#B84A27] hover:text-[#B84A27]'
@@ -545,9 +585,22 @@ export const HotelEditorialCard: React.FC<{
               </span>
             )}
 
-            <span className="px-2.5 py-1 rounded-full bg-[#12232E]/88 backdrop-blur-xs text-[#F2CB88] text-[10px] font-semibold tracking-wide">
-              {meta.stars ? `${'★'.repeat(meta.stars)} · ` : ''}
-              {meta.categoryBadge}
+            <span className="px-2.5 py-1 rounded-full bg-[#12232E]/88 backdrop-blur-xs text-[#F2CB88] text-[10px] font-semibold tracking-wide inline-flex items-center gap-1">
+              {meta.stars ? (
+                <>
+                  <span
+                    role="img"
+                    className="inline-flex items-center gap-0.5"
+                    aria-label={`${meta.stars} estrellas`}
+                  >
+                    {Array.from({ length: meta.stars }).map((_, sIdx) => (
+                      <Star key={sIdx} className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
+                    ))}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                </>
+              ) : null}
+              <span>{meta.categoryBadge}</span>
             </span>
           </div>
 
@@ -575,7 +628,7 @@ export const HotelEditorialCard: React.FC<{
           }
           aria-label={saved ? `Quitar ${hotel.name} de guardados` : `Guardar ${hotel.name}`}
           aria-pressed={saved}
-          className={`absolute top-3.5 right-3.5 z-10 w-9 h-9 rounded-full border flex items-center justify-center shadow-sm transition-all cursor-pointer ${
+          className={`absolute top-3 right-3 z-10 w-10 h-10 sm:w-9 sm:h-9 rounded-full border flex items-center justify-center shadow-sm transition-all cursor-pointer ${
             saved
               ? 'bg-[#B84A27] border-[#B84A27] text-white'
               : 'bg-[#FFFCF8]/95 border-[#E5DDD0] text-[#12232E] hover:border-[#B84A27] hover:text-[#B84A27]'

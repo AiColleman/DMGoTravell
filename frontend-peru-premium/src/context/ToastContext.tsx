@@ -119,9 +119,10 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   return (
     <ToastContext.Provider value={{ notifySuccess, notifyInfo, notifyError }}>
       {children}
-      <div
+      <aside
+        aria-label="Notificaciones del sistema"
         aria-live="polite"
-        className="fixed bottom-20 right-5 z-50 flex flex-col gap-3 w-[min(410px,calc(100vw-2rem))] pointer-events-none"
+        className="fixed top-36 sm:top-24 right-4 sm:right-6 z-50 flex flex-col gap-2.5 w-[min(400px,calc(100vw-2rem))] pointer-events-none"
       >
         {toasts.map((t) => (
           <div
@@ -182,7 +183,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             </button>
           </div>
         ))}
-      </div>
+      </aside>
     </ToastContext.Provider>
   );
 };

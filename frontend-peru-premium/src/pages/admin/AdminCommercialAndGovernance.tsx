@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ArrowRight,
   BedDouble,
   Bus,
   CalendarPlus,
@@ -14,6 +15,7 @@ import {
   Plus,
   Search,
   ShieldCheck,
+  Star,
   Upload,
   Users,
 } from 'lucide-react';
@@ -41,7 +43,6 @@ import type {
 } from '../../types/api';
 import {
   PaginationControls,
-  SectionEyebrow,
   StatusPill,
 } from '../../components/ui/EditorialPrimitives';
 
@@ -296,8 +297,7 @@ export const AdminOffersPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="pb-5 border-b border-[#E5DDD0] flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <SectionEyebrow>Catálogo Turístico Oficial</SectionEyebrow>
+        <div className="space-y-1">
           <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#12232E]">
             Tours y Paquetes Turísticos
           </h1>
@@ -307,9 +307,14 @@ export const AdminOffersPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl bg-white p-1 border border-[#E5DDD0]">
+        <div
+          role="group"
+          aria-label="Tipo de catálogo"
+          className="inline-flex rounded-xl bg-white p-1 border border-[#E5DDD0]"
+        >
           <button
             type="button"
+            aria-pressed={catalogType === 'tours'}
             onClick={() => setCatalogType('tours')}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
               catalogType === 'tours'
@@ -321,6 +326,7 @@ export const AdminOffersPage: React.FC = () => {
           </button>
           <button
             type="button"
+            aria-pressed={catalogType === 'packages'}
             onClick={() => setCatalogType('packages')}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
               catalogType === 'packages'
@@ -343,9 +349,10 @@ export const AdminOffersPage: React.FC = () => {
             </h2>
             <Link
               to="/admin/galeria"
-              className="text-xs font-semibold text-[#B84A27] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#B84A27] hover:underline"
             >
-              Subir fotos →
+              Subir fotos
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
@@ -367,6 +374,7 @@ export const AdminOffersPage: React.FC = () => {
                   <StatusPill status={o.status} size="sm" />
                   <Link
                     to={`/${catalogType === 'packages' ? 'paquetes' : 'tours'}/${o.id}`}
+                    aria-label={`Ver página pública de ${o.name}`}
                     className="p-2 rounded-lg border border-[#E5DDD0] bg-[#FAF7F2] text-[#5C6B73] hover:text-[#12232E]"
                     title="Ver página pública"
                   >
@@ -422,10 +430,14 @@ export const AdminOffersPage: React.FC = () => {
               </p>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+                <label
+                  htmlFor="admin-offer-name"
+                  className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                >
                   Nombre de la experiencia
                 </label>
                 <input
+                  id="admin-offer-name"
                   type="text"
                   required
                   value={offerName}
@@ -437,10 +449,14 @@ export const AdminOffersPage: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+                  <label
+                    htmlFor="admin-offer-price"
+                    className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                  >
                     Precio base por persona (S/)
                   </label>
                   <input
+                    id="admin-offer-price"
                     type="text"
                     required
                     value={offerPrice}
@@ -450,10 +466,14 @@ export const AdminOffersPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+                  <label
+                    htmlFor="admin-offer-days"
+                    className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                  >
                     Duración (días)
                   </label>
                   <input
+                    id="admin-offer-days"
                     type="number"
                     min={1}
                     required
@@ -465,10 +485,14 @@ export const AdminOffersPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+                <label
+                  htmlFor="admin-offer-desc"
+                  className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                >
                   Resumen del recorrido
                 </label>
                 <textarea
+                  id="admin-offer-desc"
                   rows={3}
                   value={offerDesc}
                   onChange={(e) => setOfferDesc(e.target.value)}
@@ -488,10 +512,14 @@ export const AdminOffersPage: React.FC = () => {
           ) : (
             <form onSubmit={handleCreateDeparture} className="p-6 space-y-4">
               <div>
-                <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+                <label
+                  htmlFor="admin-dep-offer"
+                  className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                >
                   Experiencia turística
                 </label>
                 <select
+                  id="admin-dep-offer"
                   value={depOfferId}
                   onChange={(e) => setDepOfferId(e.target.value)}
                   className="w-full px-3 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs font-medium text-[#12232E]"
@@ -506,10 +534,14 @@ export const AdminOffersPage: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+                  <label
+                    htmlFor="admin-dep-start"
+                    className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                  >
                     Fecha y hora de partida
                   </label>
                   <input
+                    id="admin-dep-start"
                     type="datetime-local"
                     required
                     value={depStartIso}
@@ -518,10 +550,14 @@ export const AdminOffersPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+                  <label
+                    htmlFor="admin-dep-end"
+                    className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                  >
                     Fecha y hora de retorno
                   </label>
                   <input
+                    id="admin-dep-end"
                     type="datetime-local"
                     required
                     value={depEndIso}
@@ -533,10 +569,14 @@ export const AdminOffersPage: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+                  <label
+                    htmlFor="admin-dep-price"
+                    className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                  >
                     Tarifa de esta salida (S/)
                   </label>
                   <input
+                    id="admin-dep-price"
                     type="text"
                     required
                     value={depPrice}
@@ -545,16 +585,20 @@ export const AdminOffersPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+                  <label
+                    htmlFor="admin-dep-cap"
+                    className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                  >
                     Cupos totales
                   </label>
                   <input
+                    id="admin-dep-cap"
                     type="number"
                     min={1}
                     required
                     value={depCapacity}
                     onChange={(e) => setDepCapacity(Number(e.target.value))}
-                    className="w-full px-3 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
                   />
                 </div>
               </div>
@@ -838,8 +882,7 @@ export const AdminHotelsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="pb-5 border-b border-[#E5DDD0] flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <SectionEyebrow>Alianzas Hoteleras en Ayacucho</SectionEyebrow>
+        <div className="space-y-1">
           <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#12232E]">
             Hoteles Aliados y Habitaciones
           </h1>
@@ -878,7 +921,12 @@ export const AdminHotelsPage: React.FC = () => {
             <span className="text-[11px] text-[#5C6B73]">Haz clic para administrar</span>
           </div>
 
-          <div className="divide-y divide-[#E5DDD0] max-h-[600px] overflow-y-auto">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Lista de hoteles aliados"
+            className="divide-y divide-[#E5DDD0] max-h-[600px] overflow-y-auto"
+          >
             {hotels.map((h, idx) => {
               const isSelected = h.id === selectedAdminHotelId && workspaceTab !== 'new-hotel';
               const detailMatch = SHOWCASE_HOTELS_DETAIL.find((d) => d.id === h.id);
@@ -925,6 +973,7 @@ export const AdminHotelsPage: React.FC = () => {
                   <div className="flex items-center gap-1.5 shrink-0">
                     <Link
                       to={`/hoteles/${h.id}`}
+                      aria-label={`Ver ficha pública de ${h.name}`}
                       className="p-2 rounded-lg border border-[#E5DDD0] bg-white text-[#5C6B73] hover:text-[#12232E]"
                       title="Ver ficha pública"
                     >
@@ -968,10 +1017,14 @@ export const AdminHotelsPage: React.FC = () => {
               </p>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+                <label
+                  htmlFor="admin-hotel-name"
+                  className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                >
                   Nombre comercial del hotel o casona
                 </label>
                 <input
+                  id="admin-hotel-name"
                   type="text"
                   required
                   value={hotelName}
@@ -982,10 +1035,14 @@ export const AdminHotelsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+                <label
+                  htmlFor="admin-hotel-desc"
+                  className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                >
                   Ubicación, categoría y horarios Check-in / Check-out
                 </label>
                 <textarea
+                  id="admin-hotel-desc"
                   rows={2}
                   value={hotelDesc}
                   onChange={(e) => setHotelDesc(e.target.value)}
@@ -995,10 +1052,14 @@ export const AdminHotelsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+                <label
+                  htmlFor="admin-hotel-services"
+                  className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                >
                   Servicios incluidos (separados por coma)
                 </label>
                 <textarea
+                  id="admin-hotel-services"
                   rows={2}
                   value={hotelServices}
                   onChange={(e) => setHotelServices(e.target.value)}
@@ -1033,15 +1094,16 @@ export const AdminHotelsPage: React.FC = () => {
                 </div>
 
                 {/* Pestañas del espacio de trabajo del hotel */}
-                <div className="flex flex-wrap gap-2 pt-1">
+                <div role="group" aria-label="Opciones del hotel" className="flex flex-wrap gap-2 pt-1">
                   {[
-                    { key: 'rooms', label: '1. Habitaciones y tarifas', icon: BedDouble },
-                    { key: 'inventory', label: '2. Cupos por noche', icon: CalendarPlus },
-                    { key: 'proposals', label: '3. Vincular a salida (24 h)', icon: Link2 },
+                    { key: 'rooms', label: 'Habitaciones y tarifas', icon: BedDouble },
+                    { key: 'inventory', label: 'Cupos por noche', icon: CalendarPlus },
+                    { key: 'proposals', label: 'Vincular a salida (24 h)', icon: Link2 },
                   ].map(({ key, label, icon: Icon }) => (
                     <button
                       key={key}
                       type="button"
+                      aria-pressed={workspaceTab === key}
                       onClick={() => setWorkspaceTab(key as HotelWorkspaceTab)}
                       className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                         workspaceTab === key
@@ -1064,7 +1126,12 @@ export const AdminHotelsPage: React.FC = () => {
                       <h3 className="text-xs font-bold uppercase tracking-wider text-[#5C6B73]">
                         Tarifario actual ({selectedHotelDetail?.roomTypes.length ?? 0} habitaciones)
                       </h3>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[280px] overflow-y-auto pr-1">
+                      <div
+                        tabIndex={0}
+                        role="region"
+                        aria-label="Tarifario de habitaciones del hotel"
+                        className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[280px] overflow-y-auto pr-1"
+                      >
                         {(selectedHotelDetail?.roomTypes ?? []).map((rt, rIdx) => (
                           <div
                             key={rt.id}
@@ -1101,31 +1168,58 @@ export const AdminHotelsPage: React.FC = () => {
                         Agregar nuevo tipo de habitación
                       </h3>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <input
-                          type="text"
-                          required
-                          value={newRoomName}
-                          onChange={(e) => setNewRoomName(e.target.value)}
-                          placeholder="Ej. Hab. Matrimonial Superior"
-                          className="sm:col-span-1 px-3 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
-                        />
-                        <input
-                          type="number"
-                          min={1}
-                          required
-                          value={newRoomCapacity}
-                          onChange={(e) => setNewRoomCapacity(Number(e.target.value))}
-                          placeholder="Capacidad (personas)"
-                          className="px-3 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
-                        />
-                        <input
-                          type="text"
-                          required
-                          value={newRoomPrice}
-                          onChange={(e) => setNewRoomPrice(e.target.value)}
-                          placeholder="Tarifa S/ (120.00)"
-                          className="px-3 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs font-mono"
-                        />
+                        <div>
+                          <label
+                            htmlFor="admin-room-name"
+                            className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                          >
+                            Nombre de habitación
+                          </label>
+                          <input
+                            id="admin-room-name"
+                            type="text"
+                            required
+                            value={newRoomName}
+                            onChange={(e) => setNewRoomName(e.target.value)}
+                            placeholder="Ej. Hab. Matrimonial Superior"
+                            className="w-full px-3 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="admin-room-cap"
+                            className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                          >
+                            Capacidad máx.
+                          </label>
+                          <input
+                            id="admin-room-cap"
+                            type="number"
+                            min={1}
+                            required
+                            value={newRoomCapacity}
+                            onChange={(e) => setNewRoomCapacity(Number(e.target.value))}
+                            placeholder="Capacidad (personas)"
+                            className="w-full px-3 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="admin-room-price"
+                            className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                          >
+                            Tarifa 24h (S/)
+                          </label>
+                          <input
+                            id="admin-room-price"
+                            type="text"
+                            required
+                            value={newRoomPrice}
+                            onChange={(e) => setNewRoomPrice(e.target.value)}
+                            placeholder="Tarifa S/ (120.00)"
+                            className="w-full px-3 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs font-mono"
+                          />
+                        </div>
                       </div>
                       <button
                         type="submit"
@@ -1146,10 +1240,14 @@ export const AdminHotelsPage: React.FC = () => {
                     </p>
 
                     <div>
-                      <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+                      <label
+                        htmlFor="admin-inv-room"
+                        className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                      >
                         Tipo de habitación
                       </label>
                       <select
+                        id="admin-inv-room"
                         value={invRoomTypeId}
                         onChange={(e) => setInvRoomTypeId(e.target.value)}
                         className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs font-semibold text-[#12232E]"
@@ -1164,10 +1262,14 @@ export const AdminHotelsPage: React.FC = () => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+                        <label
+                          htmlFor="admin-inv-date"
+                          className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                        >
                           Fecha de la noche
                         </label>
                         <input
+                          id="admin-inv-date"
                           type="date"
                           required
                           value={invDate}
@@ -1176,10 +1278,14 @@ export const AdminHotelsPage: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+                        <label
+                          htmlFor="admin-inv-qty"
+                          className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                        >
                           Habitaciones disponibles
                         </label>
                         <input
+                          id="admin-inv-qty"
                           type="number"
                           min={0}
                           required
@@ -1207,10 +1313,14 @@ export const AdminHotelsPage: React.FC = () => {
                     </p>
 
                     <div>
-                      <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+                      <label
+                        htmlFor="admin-prop-dep"
+                        className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                      >
                         Salida turística a vincular
                       </label>
                       <select
+                        id="admin-prop-dep"
                         value={propDepartureId}
                         onChange={(e) => setPropDepartureId(e.target.value)}
                         className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs font-medium text-[#12232E]"
@@ -1225,10 +1335,14 @@ export const AdminHotelsPage: React.FC = () => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+                        <label
+                          htmlFor="admin-prop-checkin"
+                          className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                        >
                           Fecha de Check-in
                         </label>
                         <input
+                          id="admin-prop-checkin"
                           type="date"
                           required
                           value={propCheckInDate}
@@ -1237,10 +1351,14 @@ export const AdminHotelsPage: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+                        <label
+                          htmlFor="admin-prop-nights"
+                          className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                        >
                           Cantidad de noches (24 h c/u)
                         </label>
                         <input
+                          id="admin-prop-nights"
                           type="number"
                           min={1}
                           max={30}
@@ -1364,8 +1482,7 @@ export const AdminMobilityPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="pb-5 border-b border-[#E5DDD0] flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <SectionEyebrow>Transporte y Confort en Ruta</SectionEyebrow>
+        <div className="space-y-1">
           <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#12232E]">
             Flota de Movilidad Turística
           </h1>
@@ -1392,9 +1509,10 @@ export const AdminMobilityPage: React.FC = () => {
             </h2>
             <Link
               to="/admin/galeria"
-              className="text-xs font-semibold text-[#B84A27] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#B84A27] hover:underline"
             >
-              Cambiar fotos de unidades →
+              Cambiar fotos de unidades
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
@@ -1441,10 +1559,14 @@ export const AdminMobilityPage: React.FC = () => {
           </p>
 
           <div>
-            <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+            <label
+              htmlFor="admin-mob-name"
+              className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+            >
               Nombre del vehículo
             </label>
             <input
+              id="admin-mob-name"
               type="text"
               required
               value={mobName}
@@ -1456,10 +1578,14 @@ export const AdminMobilityPage: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+              <label
+                htmlFor="admin-mob-type"
+                className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+              >
                 Categoría
               </label>
               <select
+                id="admin-mob-type"
                 value={mobType}
                 onChange={(e) => setMobType(e.target.value)}
                 className="w-full px-3 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs font-medium"
@@ -1471,10 +1597,14 @@ export const AdminMobilityPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+              <label
+                htmlFor="admin-mob-cap"
+                className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+              >
                 Capacidad (asientos)
               </label>
               <input
+                id="admin-mob-cap"
                 type="number"
                 min={1}
                 required
@@ -1486,10 +1616,14 @@ export const AdminMobilityPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+            <label
+              htmlFor="admin-mob-desc"
+              className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+            >
               Equipamiento y comodidades
             </label>
             <textarea
+              id="admin-mob-desc"
               rows={3}
               value={mobDesc}
               onChange={(e) => setMobDesc(e.target.value)}
@@ -1638,8 +1772,7 @@ export const AdminGalleryPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="pb-5 border-b border-[#E5DDD0] space-y-1.5">
-        <SectionEyebrow>Gestión Visual del Catálogo</SectionEyebrow>
+      <div className="pb-5 border-b border-[#E5DDD0] space-y-1">
         <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#12232E]">
           Galería Fotográfica Oficial
         </h1>
@@ -1650,7 +1783,7 @@ export const AdminGalleryPage: React.FC = () => {
       </div>
 
       {/* Selector visual de categoría */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div role="group" aria-label="Categoría de galería" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
           { key: 'hotel', label: 'Hoteles Aliados', icon: Hotel },
           { key: 'room-type', label: 'Habitaciones', icon: BedDouble },
@@ -1660,6 +1793,7 @@ export const AdminGalleryPage: React.FC = () => {
           <button
             key={key}
             type="button"
+            aria-pressed={mediaKind === key}
             onClick={() => {
               setMediaKind(key as MediaTargetKind);
               setReplaceImageId('');
@@ -1686,10 +1820,14 @@ export const AdminGalleryPage: React.FC = () => {
 
           {(mediaKind === 'hotel' || mediaKind === 'room-type') && (
             <div>
-              <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+              <label
+                htmlFor="admin-gal-hotel"
+                className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+              >
                 Hotel aliado
               </label>
               <select
+                id="admin-gal-hotel"
                 value={selectedHotelId}
                 onChange={(e) => setSelectedHotelId(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs font-semibold text-[#12232E]"
@@ -1705,10 +1843,14 @@ export const AdminGalleryPage: React.FC = () => {
 
           {mediaKind === 'hotel' && hotelDetail && hotelDetail.images.length > 0 && (
             <div>
-              <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+              <label
+                htmlFor="admin-gal-action"
+                className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+              >
                 Acción en la galería
               </label>
               <select
+                id="admin-gal-action"
                 value={replaceImageId}
                 onChange={(e) => setReplaceImageId(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs text-[#12232E]"
@@ -1725,10 +1867,14 @@ export const AdminGalleryPage: React.FC = () => {
 
           {mediaKind === 'room-type' && hotelDetail && (
             <div>
-              <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+              <label
+                htmlFor="admin-gal-room"
+                className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+              >
                 Habitación
               </label>
               <select
+                id="admin-gal-room"
                 value={roomTypeId}
                 onChange={(e) => setRoomTypeId(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs text-[#12232E]"
@@ -1745,10 +1891,14 @@ export const AdminGalleryPage: React.FC = () => {
           {mediaKind === 'offer' && (
             <div className="space-y-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+                <label
+                  htmlFor="admin-gal-offer-type"
+                  className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                >
                   Tipo de experiencia
                 </label>
                 <select
+                  id="admin-gal-offer-type"
                   value={offerType}
                   onChange={(e) => {
                     const next = e.target.value as CatalogApiType;
@@ -1763,10 +1913,14 @@ export const AdminGalleryPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+                <label
+                  htmlFor="admin-gal-offer-id"
+                  className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+                >
                   Experiencia
                 </label>
                 <select
+                  id="admin-gal-offer-id"
                   value={offerId}
                   onChange={(e) => setOfferId(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
@@ -1783,10 +1937,14 @@ export const AdminGalleryPage: React.FC = () => {
 
           {mediaKind === 'mobility' && (
             <div>
-              <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+              <label
+                htmlFor="admin-gal-mob"
+                className="block text-[11px] font-semibold text-[#4A5961] mb-1"
+              >
                 Vehículo de la flota
               </label>
               <select
+                id="admin-gal-mob"
                 value={mobilityId}
                 onChange={(e) => setMobilityId(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
@@ -1813,7 +1971,14 @@ export const AdminGalleryPage: React.FC = () => {
           )}
 
           <div className="p-4 rounded-xl border border-dashed border-[#D2C6B4] bg-[#FAF7F2] space-y-2">
+            <label
+              htmlFor="admin-gal-file"
+              className="block text-[11px] font-semibold text-[#12232E]"
+            >
+              Seleccionar fotografía
+            </label>
             <input
+              id="admin-gal-file"
               type="file"
               accept="image/jpeg,image/png,image/webp"
               onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
@@ -1861,8 +2026,15 @@ export const AdminGalleryPage: React.FC = () => {
                     alt={`${hotelDetail.name} ${i + 1}`}
                     className="w-full h-28 object-cover group-hover:scale-105 transition-transform"
                   />
-                  <div className="p-2 bg-[#FAF7F2] text-[10px] font-semibold text-[#12232E] truncate">
-                    {img.isPrimary ? '★ Portada principal' : `Galería #${i + 1}`}
+                  <div className="p-2 bg-[#FAF7F2] text-[10px] font-semibold text-[#12232E] truncate flex items-center gap-1">
+                    {img.isPrimary ? (
+                      <>
+                        <Star className="w-3 h-3 text-[#B84A27] fill-current shrink-0" />
+                        <span className="truncate">Portada principal</span>
+                      </>
+                    ) : (
+                      <span>Galería #{i + 1}</span>
+                    )}
                   </div>
                 </button>
               ))}
@@ -2018,8 +2190,7 @@ export const AdminClientsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="pb-5 border-b border-[#E5DDD0] flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <SectionEyebrow>Comunidad de Viajeros</SectionEyebrow>
+        <div className="space-y-1">
           <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#12232E]">
             Directorio de Clientes
           </h1>
@@ -2060,8 +2231,11 @@ export const AdminClientsPage: React.FC = () => {
         className="hairline-card rounded-2xl p-5 bg-white grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end"
       >
         <div className="lg:col-span-2">
-          <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">Nombre</label>
+          <label htmlFor="admin-client-name" className="block text-[11px] font-semibold text-[#4A5961] mb-1">
+            Nombre
+          </label>
           <input
+            id="admin-client-name"
             type="text"
             value={clientName}
             onChange={(e) => setClientName(e.target.value)}
@@ -2071,8 +2245,11 @@ export const AdminClientsPage: React.FC = () => {
         </div>
 
         <div className="lg:col-span-3">
-          <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">Correo</label>
+          <label htmlFor="admin-client-email" className="block text-[11px] font-semibold text-[#4A5961] mb-1">
+            Correo
+          </label>
           <input
+            id="admin-client-email"
             type="text"
             value={clientEmail}
             onChange={(e) => setClientEmail(e.target.value)}
@@ -2082,8 +2259,11 @@ export const AdminClientsPage: React.FC = () => {
         </div>
 
         <div className="lg:col-span-2">
-          <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">Estado</label>
+          <label htmlFor="admin-client-status" className="block text-[11px] font-semibold text-[#4A5961] mb-1">
+            Estado
+          </label>
           <select
+            id="admin-client-status"
             value={clientStatus}
             onChange={(e) => setClientStatus(e.target.value)}
             className="w-full px-3 py-2 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
@@ -2095,8 +2275,11 @@ export const AdminClientsPage: React.FC = () => {
         </div>
 
         <div className="lg:col-span-2">
-          <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">Desde</label>
+          <label htmlFor="admin-client-from" className="block text-[11px] font-semibold text-[#4A5961] mb-1">
+            Desde
+          </label>
           <input
+            id="admin-client-from"
             type="date"
             value={registeredFrom}
             onChange={(e) => setRegisteredFrom(e.target.value)}
@@ -2107,8 +2290,11 @@ export const AdminClientsPage: React.FC = () => {
 
         <div className="lg:col-span-3 flex gap-2">
           <div className="flex-1">
-            <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">Hasta</label>
+            <label htmlFor="admin-client-to" className="block text-[11px] font-semibold text-[#4A5961] mb-1">
+              Hasta
+            </label>
             <input
+              id="admin-client-to"
               type="date"
               value={registeredTo}
               onChange={(e) => setRegisteredTo(e.target.value)}
@@ -2135,7 +2321,12 @@ export const AdminClientsPage: React.FC = () => {
           </h2>
         </div>
 
-        <div className="overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Tabla de clientes registrados"
+          className="overflow-x-auto"
+        >
           <table className="w-full text-left text-xs">
             <thead className="bg-[#FAF7F2] text-[11px] font-semibold text-[#5C6B73] border-b border-[#E5DDD0]">
               <tr>
@@ -2346,8 +2537,7 @@ export const AdminAuditPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="pb-5 border-b border-[#E5DDD0] flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <SectionEyebrow>Seguridad y Trazabilidad</SectionEyebrow>
+        <div className="space-y-1">
           <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#12232E]">
             Historial de Actividad del Sistema
           </h1>
@@ -2377,8 +2567,11 @@ export const AdminAuditPage: React.FC = () => {
         className="hairline-card rounded-2xl p-5 bg-white grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end"
       >
         <div className="lg:col-span-2">
-          <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">Desde</label>
+          <label htmlFor="admin-audit-from" className="block text-[11px] font-semibold text-[#4A5961] mb-1">
+            Desde
+          </label>
           <input
+            id="admin-audit-from"
             type="date"
             value={auditFrom}
             onChange={(e) => setAuditFrom(e.target.value)}
@@ -2388,8 +2581,11 @@ export const AdminAuditPage: React.FC = () => {
         </div>
 
         <div className="lg:col-span-2">
-          <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">Hasta</label>
+          <label htmlFor="admin-audit-to" className="block text-[11px] font-semibold text-[#4A5961] mb-1">
+            Hasta
+          </label>
           <input
+            id="admin-audit-to"
             type="date"
             value={auditTo}
             onChange={(e) => setAuditTo(e.target.value)}
@@ -2399,10 +2595,11 @@ export const AdminAuditPage: React.FC = () => {
         </div>
 
         <div className="lg:col-span-3">
-          <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">
+          <label htmlFor="admin-audit-actor" className="block text-[11px] font-semibold text-[#4A5961] mb-1">
             Tipo de origen
           </label>
           <select
+            id="admin-audit-actor"
             value={actorFilter}
             onChange={(e) => setActorFilter(e.target.value)}
             className="w-full px-3 py-2 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
@@ -2415,8 +2612,11 @@ export const AdminAuditPage: React.FC = () => {
         </div>
 
         <div className="lg:col-span-2">
-          <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">Módulo</label>
+          <label htmlFor="admin-audit-entity" className="block text-[11px] font-semibold text-[#4A5961] mb-1">
+            Módulo
+          </label>
           <input
+            id="admin-audit-entity"
             type="text"
             value={entityFilter}
             onChange={(e) => setEntityFilter(e.target.value)}
@@ -2427,8 +2627,11 @@ export const AdminAuditPage: React.FC = () => {
 
         <div className="lg:col-span-3 flex gap-2">
           <div className="flex-1">
-            <label className="block text-[11px] font-semibold text-[#5C6B73] mb-1">Resultado</label>
+            <label htmlFor="admin-audit-result" className="block text-[11px] font-semibold text-[#4A5961] mb-1">
+              Resultado
+            </label>
             <select
+              id="admin-audit-result"
               value={resultFilter}
               onChange={(e) => setResultFilter(e.target.value)}
               className="w-full px-3 py-2 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
@@ -2457,7 +2660,12 @@ export const AdminAuditPage: React.FC = () => {
           </h2>
         </div>
 
-        <div className="overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Tabla de eventos de auditoría"
+          className="overflow-x-auto"
+        >
           <table className="w-full text-left text-xs">
             <thead className="bg-[#FAF7F2] text-[11px] font-semibold text-[#5C6B73] border-b border-[#E5DDD0]">
               <tr>

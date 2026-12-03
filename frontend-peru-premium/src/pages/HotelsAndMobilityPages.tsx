@@ -43,7 +43,6 @@ import {
   LightboxExpandBadge,
   PeruPhoto,
   PhotoLightboxModal,
-  SectionEyebrow,
 } from '../components/ui/EditorialPrimitives';
 
 export const HotelsCatalogPage: React.FC = () => {
@@ -84,10 +83,7 @@ export const HotelsCatalogPage: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-8 py-12 space-y-10">
       {/* Cabecera de Hoteles en Ayacucho */}
       <div className="pb-8 border-b border-[#E5DDD0] flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-        <div className="space-y-3 max-w-2xl">
-          <SectionEyebrow>
-            Alojamiento Aliado · Ayacucho
-          </SectionEyebrow>
+        <div className="space-y-2.5 max-w-2xl">
           <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#12232E] leading-[1.08]">
             Hoteles en Ayacucho
           </h1>
@@ -616,7 +612,7 @@ export const HotelDetailPage: React.FC = () => {
         <aside className="lg:col-span-4 lg:self-stretch">
           <div className="lg:sticky lg:top-20 lg:min-h-[calc(100vh-5.5rem)] lg:flex lg:items-center lg:py-3">
             <div className="w-full space-y-4">
-              <div className="hairline-card rounded-3xl p-6 space-y-4 text-center shadow-lg border-[#D8CCBA] bg-[#FFFCF8]">
+              <div className="hairline-card rounded-2xl p-6 space-y-4 text-center border-[#D8CCBA] bg-[#FFFCF8]">
                 <div className="w-11 h-11 rounded-2xl bg-[#E7F3EE] text-[#1B5E4A] flex items-center justify-center mx-auto">
                   <Hotel className="w-5 h-5" />
                 </div>
@@ -717,8 +713,7 @@ export const MobilityFleetPage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-8 py-12 space-y-10">
-      <div className="pb-8 border-b border-[#E5DDD0] space-y-3">
-        <SectionEyebrow>Movilidad Turística Oficial · DM GO TRAVEL</SectionEyebrow>
+      <div className="pb-8 border-b border-[#E5DDD0] space-y-2.5">
         <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#12232E]">
           Flota certificada para rutas altoandinas y costeras
         </h1>
@@ -770,7 +765,6 @@ export const AboutPage: React.FC = () => (
   <div className="max-w-7xl mx-auto px-4 sm:px-8 py-12 space-y-14">
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
       <div className="lg:col-span-6 space-y-5">
-        <SectionEyebrow>Nuestra Identidad · DM GO TRAVEL ({DMGO_AGENCY_CONTACT.socialHandle})</SectionEyebrow>
         <h1 className="font-editorial text-4xl sm:text-6xl font-medium text-[#12232E] leading-[1.06]">
           Viajar es conectar con la memoria viva de Ayacucho y el Perú.
         </h1>
@@ -803,7 +797,7 @@ export const AboutPage: React.FC = () => (
           alt="Arquitectura tradicional peruana"
           category="tour"
           hintText="Ayacucho Huamanga"
-          className="w-full h-[420px] object-cover rounded-3xl border border-[#E5DDD0] shadow-xl"
+          className="w-full h-[420px] object-cover rounded-2xl border border-[#D8CCBA]"
         />
       </div>
     </div>
@@ -845,7 +839,6 @@ export const PoliciesPage: React.FC = () => {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-8 py-12 space-y-8">
       <div className="space-y-3 pb-6 border-b border-[#E5DDD0]">
-        <SectionEyebrow>Marco Operativo y Legal</SectionEyebrow>
         <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#12232E]">
           {section === 'privacy'
             ? 'Privacidad, Seguridad y Baja Lógica'
@@ -854,22 +847,24 @@ export const PoliciesPage: React.FC = () => {
         <div className="flex gap-2 pt-2">
           <button
             type="button"
+            aria-pressed={section === 'terms'}
             onClick={() => setSearchParams({ section: 'terms' })}
-            className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
               section === 'terms'
                 ? 'bg-[#12232E] text-white'
-                : 'bg-[#F3EDE2] text-[#5C6B73]'
+                : 'bg-[#F3EDE2] text-[#5C6B73] hover:text-[#12232E]'
             }`}
           >
             Condiciones Comerciales
           </button>
           <button
             type="button"
+            aria-pressed={section === 'privacy'}
             onClick={() => setSearchParams({ section: 'privacy' })}
-            className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
               section === 'privacy'
                 ? 'bg-[#12232E] text-white'
-                : 'bg-[#F3EDE2] text-[#5C6B73]'
+                : 'bg-[#F3EDE2] text-[#5C6B73] hover:text-[#12232E]'
             }`}
           >
             Privacidad &amp; Datos

@@ -22,7 +22,6 @@ import {
   CatalogCardSkeleton,
   ExperienceCard,
   PaginationControls,
-  SectionEyebrow,
 } from '../components/ui/EditorialPrimitives';
 
 const SECTION_META: Record<
@@ -289,8 +288,7 @@ const DecentralizedCatalogView: React.FC<{ catalogType: CatalogApiType }> = ({ c
     <div className="max-w-7xl mx-auto px-4 sm:px-8 py-12 space-y-10">
       {/* Cabecera Editorial Independiente */}
       <div className="pb-8 border-b border-[#E5DDD0] flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-        <div className="space-y-3">
-          <SectionEyebrow>{meta.eyebrow}</SectionEyebrow>
+        <div className="space-y-2.5">
           <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#12232E]">
             {meta.title}
           </h1>
@@ -299,17 +297,15 @@ const DecentralizedCatalogView: React.FC<{ catalogType: CatalogApiType }> = ({ c
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 self-start lg:self-end">
-          <span
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold shadow-xs ${meta.accentBg}`}
-          >
-            <BadgeIcon className="w-3.5 h-3.5" />
+        <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-end">
+          <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border border-[#D8CCBA] bg-[#F3EDE2] text-[11px] font-semibold text-[#263D4D]">
+            <BadgeIcon className="w-3.5 h-3.5 text-[#B84A27]" />
             {meta.badgeLabel}
           </span>
 
           <Link
             to={meta.peerHref}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FFFCF8] hover:border-[#B84A27] text-xs font-semibold text-[#12232E] transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#D2C6B4] bg-[#FFFCF8] hover:border-[#B84A27] text-xs font-semibold text-[#12232E] transition-colors"
           >
             {meta.peerLabel}
             <ArrowUpRight className="w-3.5 h-3.5 text-[#B84A27]" />
@@ -326,6 +322,7 @@ const DecentralizedCatalogView: React.FC<{ catalogType: CatalogApiType }> = ({ c
             <button
               key={reg || 'all'}
               type="button"
+              aria-pressed={active}
               onClick={() => {
                 setDestination(reg);
                 setPage(1);
@@ -380,10 +377,14 @@ const DecentralizedCatalogView: React.FC<{ catalogType: CatalogApiType }> = ({ c
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-[#12232E] mb-1.5">
-                1. Destino o palabra clave
+              <label
+                htmlFor="catalog-filter-dest"
+                className="block text-[11px] font-bold text-[#12232E] mb-1.5"
+              >
+                Destino o palabra clave
               </label>
               <input
+                id="catalog-filter-dest"
                 type="text"
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
@@ -393,9 +394,9 @@ const DecentralizedCatalogView: React.FC<{ catalogType: CatalogApiType }> = ({ c
             </div>
 
             <div className="space-y-2">
-              <label className="block text-[11px] font-bold text-[#12232E]">
-                2. Rango de fechas de salida
-              </label>
+              <span className="block text-[11px] font-bold text-[#12232E]">
+                Rango de fechas de salida
+              </span>
               <div className="grid grid-cols-1 gap-2">
                 <input
                   type="date"
@@ -416,49 +417,53 @@ const DecentralizedCatalogView: React.FC<{ catalogType: CatalogApiType }> = ({ c
             </div>
 
             <div className="space-y-2">
-              <label className="block text-[11px] font-bold text-[#12232E]">
-                3. Rango de tarifa (PEN S/)
-              </label>
+              <span className="block text-[11px] font-bold text-[#12232E]">
+                Rango de tarifa (PEN S/)
+              </span>
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="number"
                   min={0}
+                  aria-label="Precio mínimo en Soles"
                   placeholder="Mín S/"
                   value={priceMin}
                   onChange={(e) => setPriceMin(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs tabular-nums"
                 />
                 <input
                   type="number"
                   min={0}
+                  aria-label="Precio máximo en Soles"
                   placeholder="Máx S/"
                   value={priceMax}
                   onChange={(e) => setPriceMax(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs tabular-nums"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <label className="block text-[11px] font-bold text-[#12232E]">
-                4. Duración (días)
-              </label>
+              <span className="block text-[11px] font-bold text-[#12232E]">
+                Duración (días)
+              </span>
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="number"
                   min={1}
+                  aria-label="Duración mínima en días"
                   placeholder="Mín días"
                   value={durationMin}
                   onChange={(e) => setDurationMin(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs tabular-nums"
                 />
                 <input
                   type="number"
                   min={1}
+                  aria-label="Duración máxima en días"
                   placeholder="Máx días"
                   value={durationMax}
                   onChange={(e) => setDurationMax(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs tabular-nums"
                 />
               </div>
             </div>

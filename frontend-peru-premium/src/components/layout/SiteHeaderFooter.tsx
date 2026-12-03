@@ -191,7 +191,11 @@ export const PublicEditorialLayout: React.FC = () => {
       </a>
 
       {/* Cinta superior editorial amigable */}
-      <div className="bg-[#12232E] text-[#FAF7F2] border-b border-white/10">
+      <div
+        role="region"
+        aria-label="Información oficial y estado del servicio"
+        className="bg-[#12232E] text-[#FAF7F2] border-b border-white/10"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-8 min-h-9 py-1.5 flex flex-wrap items-center justify-between gap-3 text-[11px]">
           <span className="inline-flex items-center gap-2 text-[#FAF7F2]/90">
             <Sparkles className="w-3.5 h-3.5 text-[#C89B54]" />
@@ -238,13 +242,13 @@ export const PublicEditorialLayout: React.FC = () => {
             : 'bg-[#FAF7F2]/92 border-[#E5DDD0]'
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-full flex items-center justify-between gap-6">
-          <Link to="/" aria-label="DMGOTRAVEL Inicio" onClick={() => setMobileOpen(false)}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-full flex items-center justify-between gap-4 xl:gap-6">
+          <Link to="/" onClick={() => setMobileOpen(false)} className="shrink-0">
             <BrandLogo />
           </Link>
 
           <nav
-            className="hidden lg:flex items-center gap-5 xl:gap-7 whitespace-nowrap"
+            className="hidden lg:flex items-center gap-4 xl:gap-6 whitespace-nowrap"
             aria-label="Navegación principal"
           >
             {NAV_ITEMS.map((item) => (
@@ -269,14 +273,16 @@ export const PublicEditorialLayout: React.FC = () => {
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              aria-label="Búsqueda rápida (Ctrl+K)"
-              title="Búsqueda rápida (Ctrl+K)"
+              title="Buscar experiencias y hoteles (Ctrl+K)"
               className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-[#E5DDD0] bg-[#FFFCF8] hover:border-[#B84A27] text-xs font-medium text-[#5C6B73] hover:text-[#12232E] transition-colors cursor-pointer"
             >
               <Search className="w-3.5 h-3.5 text-[#B84A27]" />
-              <span className="hidden xl:inline">Buscar</span>
-              <kbd className="hidden xl:inline px-1.5 py-0.5 rounded bg-[#F3EDE2] text-[10px] font-mono text-[#5C6B73]">
-                ⌘K
+              <span className="sr-only xl:not-sr-only">Buscar</span>
+              <kbd
+                aria-hidden="true"
+                className="hidden xl:inline px-1.5 py-0.5 rounded bg-[#F3EDE2] text-[10px] font-mono text-[#5C6B73] whitespace-nowrap"
+              >
+                Ctrl K
               </kbd>
             </button>
 
@@ -405,16 +411,33 @@ export const PublicEditorialLayout: React.FC = () => {
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Buscar experiencias"
-              className="p-2.5 rounded-xl border border-[#E5DDD0] bg-[#FFFCF8] text-[#12232E] cursor-pointer"
+              className="w-10 h-10 rounded-xl border border-[#E5DDD0] bg-[#FFFCF8] text-[#12232E] inline-flex items-center justify-center cursor-pointer"
             >
               <Search className="w-4 h-4 text-[#B84A27]" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setSavedOpen(true)}
+              aria-label={`Ver favoritos guardados (${savedItems.length})`}
+              className="relative w-10 h-10 rounded-xl border border-[#E5DDD0] bg-[#FFFCF8] text-[#12232E] inline-flex items-center justify-center cursor-pointer"
+            >
+              <Heart
+                className={`w-4 h-4 ${
+                  savedItems.length > 0 ? 'fill-[#B84A27] text-[#B84A27]' : ''
+                }`}
+              />
+              {savedItems.length > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#B84A27] text-white text-[10px] font-bold flex items-center justify-center">
+                  {savedItems.length}
+                </span>
+              )}
             </button>
             <button
               type="button"
               onClick={() => setMobileOpen((o) => !o)}
               aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
               aria-expanded={mobileOpen}
-              className="p-2.5 rounded-xl border border-[#E5DDD0] bg-[#FFFCF8] text-[#12232E] cursor-pointer"
+              className="w-10 h-10 rounded-xl border border-[#E5DDD0] bg-[#FFFCF8] text-[#12232E] inline-flex items-center justify-center cursor-pointer"
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -506,8 +529,9 @@ export const PublicEditorialLayout: React.FC = () => {
 
       {/* Asistente Flotante ubicado a la derecha para jamás obstruir lectura ni métricas */}
       {!hideFloatingAssist && (
-        <div
-          className={`fixed bottom-5 right-5 z-30 items-center gap-2 ${
+        <aside
+          aria-label="Asistencia rápida"
+          className={`fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-30 items-center gap-2 ${
             hasStickyMobileBookingBar ? 'hidden lg:flex' : 'flex'
           }`}
         >
@@ -526,13 +550,13 @@ export const PublicEditorialLayout: React.FC = () => {
             href={whatsappHref}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Consultar por WhatsApp con un asesor de DM GO TRAVEL"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#12232E] hover:bg-[#1B5E4A] text-[#FAF7F2] text-xs font-semibold shadow-xl border border-white/15 transition-colors"
+            aria-label="WhatsApp Concierge — Consultar con un asesor de DM GO TRAVEL"
+            className="inline-flex items-center gap-2 p-3 sm:px-4 sm:py-2.5 rounded-full bg-[#12232E] hover:bg-[#1B5E4A] text-[#FAF7F2] text-xs font-semibold shadow-xl border border-white/15 transition-colors"
           >
             <MessageCircle className="w-4 h-4 text-[#8BE0B9]" />
             <span className="hidden sm:inline">WhatsApp Concierge</span>
           </a>
-        </div>
+        </aside>
       )}
 
       {/* Modal de Búsqueda Instantánea Global (Ctrl+K) */}
@@ -546,7 +570,7 @@ export const PublicEditorialLayout: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl rounded-3xl border border-[#D8CCBA] bg-[#FFFCF8] shadow-2xl overflow-hidden"
+            className="w-full max-w-2xl rounded-2xl border border-[#D8CCBA] bg-[#FFFCF8] shadow-2xl overflow-hidden"
           >
             <div className="flex items-center gap-3 px-5 py-4 border-b border-[#E5DDD0]">
               <Search className="w-5 h-5 text-[#B84A27] shrink-0" />
@@ -817,9 +841,10 @@ export const PublicEditorialLayout: React.FC = () => {
                 <li>
                   <Link
                     to={isAdmin ? '/admin/reportes' : '/acceso?mode=login&returnTo=/admin/reportes'}
-                    className="text-[#C89B54] hover:text-white transition-colors font-semibold"
+                    className="inline-flex items-center gap-1 text-[#C89B54] hover:text-white transition-colors font-semibold"
                   >
-                    Acceso Administrativo →
+                    Acceso Administrativo
+                    <ArrowUpRight className="w-3.5 h-3.5" />
                   </Link>
                 </li>
               </ul>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowUpRight,
@@ -150,6 +150,15 @@ export const AdminEditorialLayout: React.FC = () => {
   const currentNav =
     FLAT_ADMIN_ITEMS.find((item) => location.pathname.startsWith(item.to)) ?? FLAT_ADMIN_ITEMS[0]!;
 
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [sidebarOpen]);
+
   const handleLogout = async () => {
     await logout();
     navigate('/');
@@ -177,6 +186,13 @@ export const AdminEditorialLayout: React.FC = () => {
 
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-[284px_minmax(0,1fr)] bg-[#F7F4EE] text-[#12232E]">
+      <a
+        href="#admin-contenido-principal"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#12232E] focus:text-white text-xs font-semibold"
+      >
+        Saltar al contenido principal
+      </a>
+
       {/* Backdrop móvil */}
       {sidebarOpen && (
         <div
@@ -225,8 +241,8 @@ export const AdminEditorialLayout: React.FC = () => {
                   className={({ isActive }) =>
                     `group flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all ${
                       isActive
-                        ? 'bg-[#B84A27] text-white shadow-sm'
-                        : 'text-[#FAF7F2]/80 hover:bg-white/8 hover:text-white'
+                        ? 'bg-[#943618] text-white shadow-xs'
+                        : 'text-[#FAF7F2]/85 hover:bg-white/8 hover:text-white'
                     }`
                   }
                 >
@@ -247,7 +263,7 @@ export const AdminEditorialLayout: React.FC = () => {
                         </span>
                         <span
                           className={`block text-[10px] leading-snug truncate mt-0.5 ${
-                            isActive ? 'text-white/85' : 'text-[#FAF7F2]/55'
+                            isActive ? 'text-[#FFFCF8]' : 'text-[#FAF7F2]/70'
                           }`}
                         >
                           {subtitle}
@@ -340,7 +356,10 @@ export const AdminEditorialLayout: React.FC = () => {
           </div>
         </header>
 
-        <main className="p-4 sm:p-8 max-w-7xl w-full mx-auto flex-1 space-y-5">
+        <main
+          id="admin-contenido-principal"
+          className="p-4 sm:p-8 max-w-7xl w-full mx-auto flex-1 space-y-5"
+        >
           {(isDemoSession || apiOnline === false) && (
             <div className="rounded-2xl bg-[#FBF4E4] border border-[#E8D2A0] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="text-[#7A4E0D]">

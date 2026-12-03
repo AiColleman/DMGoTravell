@@ -34,8 +34,8 @@ import {
 import type { ClosureBlockerDto, ProfileDto, ReservationDto } from '../types/api';
 import {
   CountdownPill,
+  GoogleMark,
   PaginationControls,
-  SectionEyebrow,
   StatusPill,
 } from '../components/ui/EditorialPrimitives';
 
@@ -360,11 +360,10 @@ export const TravelerAccountPage: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-10 space-y-8">
       {/* Cabecera limpia y profesional del Panel de Usuario */}
-      <div className="rounded-3xl bg-[#FFFCF8] border border-[#E5DDD0] p-6 sm:p-8 shadow-xs space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="space-y-1.5">
-            <SectionEyebrow>Panel del Viajero</SectionEyebrow>
-            <h1 className="font-editorial text-3xl sm:text-5xl font-medium text-[#12232E]">
+      <div className="hairline-card rounded-2xl p-5 sm:p-7 space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#12232E]">
               Hola, {firstName}
             </h1>
             <p className="text-xs sm:text-sm text-[#5C6B73] max-w-xl">
@@ -376,14 +375,14 @@ export const TravelerAccountPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               to="/tours"
-              className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-[#B84A27] hover:bg-[#943618] text-white text-xs font-bold shadow-xs transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#B84A27] hover:bg-[#943618] text-white text-xs font-bold shadow-xs transition-colors"
             >
               Reservar Tour
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
               to="/paquetes"
-              className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-[#12232E] hover:bg-[#263D4D] text-white text-xs font-bold transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#12232E] hover:bg-[#263D4D] text-white text-xs font-bold transition-colors"
             >
               Reservar Paquete
               <ArrowRight className="w-4 h-4" />
@@ -395,23 +394,23 @@ export const TravelerAccountPage: React.FC = () => {
         <div
           role="tablist"
           aria-label="Secciones del panel de usuario"
-          className="pt-5 border-t border-[#E5DDD0] flex flex-wrap items-center gap-2"
+          className="pt-4 border-t border-[#E5DDD0] flex flex-wrap items-center gap-1.5 sm:gap-2"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeSection === 'reservas'}
             onClick={() => setActiveSection('reservas')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
               activeSection === 'reservas'
                 ? 'bg-[#12232E] text-white shadow-xs'
                 : 'bg-[#FAF7F2] text-[#5C6B73] hover:text-[#12232E] border border-[#E5DDD0]'
             }`}
           >
-            <TicketCheck className="w-4 h-4 text-[#C89B54]" />
+            <TicketCheck className="hidden sm:block w-4 h-4 text-[#C89B54]" />
             Mis Reservas
             <span
-              className={`px-2 py-0.5 rounded-full text-[11px] tabular-nums ${
+              className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] tabular-nums ${
                 activeSection === 'reservas'
                   ? 'bg-white/15 text-white'
                   : 'bg-[#E5DDD0]/70 text-[#12232E]'
@@ -426,13 +425,17 @@ export const TravelerAccountPage: React.FC = () => {
             role="tab"
             aria-selected={activeSection === 'nueva-reserva'}
             onClick={() => setActiveSection('nueva-reserva')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
               activeSection === 'nueva-reserva'
                 ? 'bg-[#12232E] text-white shadow-xs'
                 : 'bg-[#FAF7F2] text-[#5C6B73] hover:text-[#12232E] border border-[#E5DDD0]'
             }`}
           >
-            <PlusCircle className="w-4 h-4 text-[#B84A27]" />
+            <PlusCircle
+              className={`hidden sm:block w-4 h-4 ${
+                activeSection === 'nueva-reserva' ? 'text-[#C89B54]' : 'text-[#B84A27]'
+              }`}
+            />
             Nueva Reserva
           </button>
 
@@ -441,13 +444,17 @@ export const TravelerAccountPage: React.FC = () => {
             role="tab"
             aria-selected={activeSection === 'perfil'}
             onClick={() => setActiveSection('perfil')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
               activeSection === 'perfil'
                 ? 'bg-[#12232E] text-white shadow-xs'
                 : 'bg-[#FAF7F2] text-[#5C6B73] hover:text-[#12232E] border border-[#E5DDD0]'
             }`}
           >
-            <UserCheck className="w-4 h-4 text-[#1B5E4A]" />
+            <UserCheck
+              className={`hidden sm:block w-4 h-4 ${
+                activeSection === 'perfil' ? 'text-[#8BE0B9]' : 'text-[#1B5E4A]'
+              }`}
+            />
             Datos de Contacto
           </button>
         </div>
@@ -457,15 +464,16 @@ export const TravelerAccountPage: React.FC = () => {
       {activeSection === 'reservas' && (
         <div className="space-y-6">
           {/* Indicadores interactivos */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
             {kpis.map((k) => {
               const isSelected = statusFilter === k.id;
               return (
                 <button
                   key={k.label}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => setStatusFilter(k.id)}
-                  className={`text-left hairline-card rounded-2xl p-5 transition-all cursor-pointer ${
+                  className={`text-left hairline-card rounded-2xl p-4 sm:p-5 transition-all cursor-pointer ${
                     isSelected
                       ? 'ring-2 ring-[#B84A27] bg-[#FFFCF8]'
                       : 'hover:border-[#C89B54]'
@@ -473,11 +481,11 @@ export const TravelerAccountPage: React.FC = () => {
                 >
                   <span className="text-[11px] font-semibold text-[#5C6B73] block">{k.label}</span>
                   <strong
-                    className={`block font-editorial text-4xl font-medium mt-1.5 tabular-nums ${k.accent}`}
+                    className={`block font-editorial text-2xl sm:text-3xl font-semibold mt-1 tabular-nums ${k.accent}`}
                   >
                     {k.value}
                   </strong>
-                  <span className="text-[11px] text-[#5C6B73] mt-1 block">{k.hint}</span>
+                  <span className="text-[11px] text-[#5C6B73] mt-0.5 block">{k.hint}</span>
                 </button>
               );
             })}
@@ -504,7 +512,7 @@ export const TravelerAccountPage: React.FC = () => {
           )}
 
           {/* Listado principal limpio de Mis Reservas */}
-          <section className="hairline-card rounded-3xl p-6 sm:p-8 space-y-6">
+          <section className="hairline-card rounded-2xl p-5 sm:p-7 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#E5DDD0]">
               <div>
                 <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-[#12232E]">
@@ -516,11 +524,16 @@ export const TravelerAccountPage: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <div className="hidden md:flex items-center gap-1.5 bg-[#FAF7F2] p-1 rounded-xl border border-[#E5DDD0]">
+                <div
+                  role="group"
+                  aria-label="Filtrar reservas por estado"
+                  className="hidden md:flex items-center gap-1 bg-[#FAF7F2] p-1 rounded-xl border border-[#E5DDD0]"
+                >
                   {filterChips.map((chip) => (
                     <button
                       key={chip.value || 'all'}
                       type="button"
+                      aria-pressed={statusFilter === chip.value}
                       onClick={() => setStatusFilter(chip.value)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                         statusFilter === chip.value
@@ -651,19 +664,23 @@ export const TravelerAccountPage: React.FC = () => {
 
                       {/* Detalles claros en 3 bloques */}
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1 text-xs">
-                        <div className="rounded-xl bg-[#FFFCF8] border border-[#E5DDD0]/80 p-3.5 space-y-1">
+                        <div className="rounded-xl bg-[#FFFCF8] border border-[#E5DDD0]/80 p-3.5 space-y-1.5">
                           <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C6B73] block">
                             Fecha y hora de salida
                           </span>
-                          <span className="font-semibold text-[#12232E] inline-flex items-center gap-1.5">
+                          <span className="font-semibold text-[#12232E] flex items-center gap-1.5">
                             <Calendar className="w-3.5 h-3.5 text-[#B84A27] shrink-0" />
-                            {res.departure
-                              ? formatLimaDateTime(res.departure.startDate)
-                              : 'Horario confirmado en tu resumen'}
+                            <span>
+                              {res.departure
+                                ? formatLimaDateTime(res.departure.startDate)
+                                : 'Horario confirmado en tu resumen'}
+                            </span>
                           </span>
-                          <span className="text-[#5C6B73] inline-flex items-center gap-1.5 pt-0.5">
-                            <Users className="w-3.5 h-3.5 text-[#5C6B73]" />
-                            {res.travelers} {res.travelers === 1 ? 'viajero' : 'viajeros'}
+                          <span className="text-[#5C6B73] flex items-center gap-1.5">
+                            <Users className="w-3.5 h-3.5 text-[#5C6B73] shrink-0" />
+                            <span>
+                              {res.travelers} {res.travelers === 1 ? 'viajero' : 'viajeros'}
+                            </span>
                           </span>
                         </div>
 
@@ -781,9 +798,8 @@ export const TravelerAccountPage: React.FC = () => {
       {/* ================= SECCIÓN 2: NUEVA RESERVA RÁPIDA ================= */}
       {activeSection === 'nueva-reserva' && (
         <section className="space-y-6">
-          <div className="hairline-card rounded-3xl p-6 sm:p-8 space-y-6">
+          <div className="hairline-card rounded-2xl p-6 sm:p-8 space-y-6">
             <div className="space-y-1">
-              <SectionEyebrow>Planifica en pocos pasos</SectionEyebrow>
               <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-[#12232E]">
                 ¿Qué deseas reservar hoy?
               </h2>
@@ -889,7 +905,7 @@ export const TravelerAccountPage: React.FC = () => {
       {activeSection === 'perfil' && (
         <section id="perfil" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Datos principales del viajero */}
-          <div className="lg:col-span-7 hairline-card rounded-3xl p-6 sm:p-8 space-y-5">
+          <div className="lg:col-span-7 hairline-card rounded-2xl p-6 sm:p-8 space-y-5">
             <div className="space-y-1 pb-4 border-b border-[#E5DDD0]">
               <h2 className="font-editorial text-2xl font-medium text-[#12232E] inline-flex items-center gap-2">
                 <UserCheck className="w-5 h-5 text-[#B84A27]" />
@@ -903,9 +919,9 @@ export const TravelerAccountPage: React.FC = () => {
 
             <form onSubmit={handleSaveProfile} className="space-y-4">
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#5C6B73] mb-1.5">
+                <span className="block text-[11px] font-bold text-[#4A5961] mb-1.5">
                   Correo electrónico verificado
-                </label>
+                </span>
                 <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] text-xs font-medium text-[#12232E]">
                   <span className="truncate">{travelerEmail}</span>
                   <span className="inline-flex items-center gap-1 text-[#1B5E4A] font-semibold shrink-0">
@@ -917,24 +933,35 @@ export const TravelerAccountPage: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#5C6B73] mb-1.5">
+                  <label
+                    htmlFor="profile-fullname"
+                    className="block text-[11px] font-bold text-[#12232E] mb-1.5"
+                  >
                     Nombre completo
                   </label>
                   <input
+                    id="profile-fullname"
                     type="text"
+                    autoComplete="name"
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Nombre y apellidos"
                     className="w-full px-4 py-3 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs font-medium text-[#12232E]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#5C6B73] mb-1.5">
+                  <label
+                    htmlFor="profile-phone"
+                    className="block text-[11px] font-bold text-[#12232E] mb-1.5"
+                  >
                     Teléfono / WhatsApp de contacto
                   </label>
                   <input
+                    id="profile-phone"
                     type="tel"
+                    autoComplete="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+51 999 999 999"
@@ -958,9 +985,9 @@ export const TravelerAccountPage: React.FC = () => {
 
           {/* Acceso con Google + Cambio de correo + Opciones avanzadas discretas */}
           <div className="lg:col-span-5 space-y-5">
-            <div className="hairline-card rounded-3xl p-6 space-y-3">
+            <div className="hairline-card rounded-2xl p-6 space-y-3">
               <h3 className="text-sm font-bold text-[#12232E] inline-flex items-center gap-2">
-                <span className="font-serif font-bold text-sm text-[#B84A27]">G</span>
+                <GoogleMark className="w-4 h-4" />
                 Inicio Rápido con Google
               </h3>
               <p className="text-xs text-[#5C6B73] leading-relaxed">
@@ -974,7 +1001,7 @@ export const TravelerAccountPage: React.FC = () => {
               </a>
             </div>
 
-            <div className="hairline-card rounded-3xl p-6 space-y-4">
+            <div className="hairline-card rounded-2xl p-6 space-y-4">
               <div className="space-y-1">
                 <h3 className="text-sm font-bold text-[#12232E] inline-flex items-center gap-2">
                   <Mail className="w-4 h-4 text-[#B84A27]" />
@@ -986,22 +1013,42 @@ export const TravelerAccountPage: React.FC = () => {
                 </p>
               </div>
 
-              <form onSubmit={handleEmailChangeRequest} className="space-y-2.5">
-                <input
-                  type="email"
-                  required
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="Nuevo correo electrónico"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
-                />
-                <input
-                  type="password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="Contraseña actual (si aplica)"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
-                />
+              <form onSubmit={handleEmailChangeRequest} className="space-y-3">
+                <div>
+                  <label
+                    htmlFor="profile-new-email"
+                    className="block text-[11px] font-bold text-[#12232E] mb-1"
+                  >
+                    Nuevo correo electrónico
+                  </label>
+                  <input
+                    id="profile-new-email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={newEmail}
+                    onChange={(e) => setNewEmail(e.target.value)}
+                    placeholder="nuevo@correo.pe"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="profile-current-password"
+                    className="block text-[11px] font-bold text-[#12232E] mb-1"
+                  >
+                    Contraseña actual (si aplica)
+                  </label>
+                  <input
+                    id="profile-current-password"
+                    type="password"
+                    autoComplete="current-password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="Tu contraseña actual"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs"
+                  />
+                </div>
                 <button
                   type="submit"
                   className="w-full py-2.5 rounded-xl border border-[#D2C6B4] text-xs font-bold text-[#12232E] hover:border-[#B84A27] cursor-pointer transition-colors"
@@ -1015,8 +1062,16 @@ export const TravelerAccountPage: React.FC = () => {
                   onSubmit={handleConfirmEmailChange}
                   className="pt-3 border-t border-[#E5DDD0] space-y-2"
                 >
+                  <label
+                    htmlFor="profile-email-token"
+                    className="block text-[11px] font-bold text-[#12232E]"
+                  >
+                    Código de confirmación
+                  </label>
                   <input
+                    id="profile-email-token"
                     type="text"
+                    autoComplete="one-time-code"
                     required
                     value={emailToken}
                     onChange={(e) => setEmailToken(e.target.value)}
@@ -1037,6 +1092,7 @@ export const TravelerAccountPage: React.FC = () => {
             <div className="rounded-2xl border border-[#E5DDD0] bg-[#FFFCF8] overflow-hidden">
               <button
                 type="button"
+                aria-expanded={showClosurePanel}
                 onClick={() => setShowClosurePanel((prev) => !prev)}
                 className="w-full px-5 py-3.5 flex items-center justify-between text-xs font-semibold text-[#5C6B73] hover:text-[#12232E] cursor-pointer"
               >

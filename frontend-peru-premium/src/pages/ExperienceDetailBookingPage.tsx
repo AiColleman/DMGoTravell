@@ -13,7 +13,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  Hotel,
   Info,
   ListFilter,
   Lock,
@@ -60,7 +59,6 @@ import {
   LightboxExpandBadge,
   PeruPhoto,
   PhotoLightboxModal,
-  SectionEyebrow,
 } from '../components/ui/EditorialPrimitives';
 
 const MONTH_NAMES_ES = [
@@ -645,17 +643,15 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
           Volver a {sectionTitle}
         </Link>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <SectionEyebrow>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="px-2.5 py-1 rounded-full bg-[#F7EAE4] border border-[#E5C5B8] text-[11px] font-semibold text-[#943618]">
             {offer.type === 'package' ? 'Paquete Turístico Oficial' : 'Tour Turístico Oficial'}
-          </SectionEyebrow>
-          <span className="text-xs text-[#D2C6B4]">·</span>
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-[#5C6B73]">
-            <MapPin className="w-3.5 h-3.5 text-[#B84A27]" />
-            {destination}, Perú
           </span>
-          <span className="text-xs text-[#D2C6B4]">·</span>
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-[#5C6B73]">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F3EDE2] text-xs font-medium text-[#263D4D]">
+            <MapPin className="w-3.5 h-3.5 text-[#B84A27]" />
+            {destination.toLowerCase().includes('perú') ? destination : `${destination}, Perú`}
+          </span>
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F3EDE2] text-xs font-medium text-[#263D4D]">
             <Clock className="w-3.5 h-3.5 text-[#1B5E4A]" />
             {offer.durationDays === 1 ? '1 día (Full Day)' : `${offer.durationDays} días`}
           </span>
@@ -668,7 +664,7 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
 
       {/* Galería Editorial Interactiva */}
       <div className="space-y-3">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 h-[300px] sm:h-[420px] rounded-3xl overflow-hidden border border-[#E5DDD0] shadow-xs">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 h-[280px] sm:h-[420px] rounded-2xl overflow-hidden border border-[#D8CCBA]">
           <div
             className={`${
               gallery.length > 1 ? 'lg:col-span-8' : 'lg:col-span-12'
@@ -685,6 +681,7 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
                 alt={offer.name}
                 category={offer.type === 'package' ? 'package' : 'tour'}
                 seedIndex={activePhotoIdx}
+                hintText={`${destination} ${offer.name}`}
                 className="w-full h-full object-cover transition-all duration-500"
               />
             </button>
@@ -795,7 +792,7 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
                   key={item.day}
                   className="grid grid-cols-[52px_minmax(0,1fr)] gap-4 pb-4 last:pb-0 border-b last:border-b-0 border-[#E5DDD0]"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-[#F7EAE4] border border-[#B84A27]/25 text-[#B84A27] flex flex-col items-center justify-center">
+                  <div className="w-12 h-12 rounded-xl bg-[#F7EAE4] border border-[#E5C5B8] text-[#943618] flex flex-col items-center justify-center">
                     <span className="text-[9px] font-bold uppercase tracking-wider">Día</span>
                     <strong className="font-editorial text-lg leading-none">{item.day}</strong>
                   </div>
@@ -814,14 +811,13 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
             className="hairline-card rounded-2xl p-6 sm:p-7 space-y-5 scroll-mt-24"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#1B5E4A]">
-                  <Hotel className="w-3.5 h-3.5" />
-                  Estadía Opcional en un Solo Pago
-                </span>
-                <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-[#12232E] mt-1">
+              <div className="space-y-1">
+                <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-[#12232E]">
                   ¿Deseas sumar una casona u hotel aliado a esta salida?
                 </h2>
+                <p className="text-xs text-[#5C6B73]">
+                  Unifica recorrido turístico y habitación verificada en un solo pago en Soles.
+                </p>
               </div>
 
               {proposals.length > 0 && (
@@ -843,6 +839,7 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
                     type="button"
+                    aria-pressed={!includeLodging}
                     onClick={() => {
                       setIncludeLodging(false);
                       setLodgingUnavailableMsg(null);
@@ -859,7 +856,7 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
                     </div>
                     <p
                       className={`text-[11px] mt-1 ${
-                        !includeLodging ? 'text-white/75' : 'text-[#5C6B73]'
+                        !includeLodging ? 'text-white/80' : 'text-[#5C6B73]'
                       }`}
                     >
                       Reservar únicamente los cupos del recorrido.
@@ -868,6 +865,7 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
 
                   <button
                     type="button"
+                    aria-pressed={includeLodging}
                     onClick={() => setIncludeLodging(true)}
                     className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
                       includeLodging
@@ -1148,7 +1146,7 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
           className="lg:col-span-5 xl:col-span-4 lg:self-stretch"
         >
           <div className="lg:sticky lg:top-20 lg:min-h-[calc(100vh-5.5rem)] lg:flex lg:items-center lg:py-2">
-            <div className="w-full hairline-card rounded-3xl border-[#D8CCBA] shadow-xl bg-[#FFFCF8] flex flex-col lg:max-h-[calc(100vh-6.25rem)] overflow-hidden">
+            <div className="w-full hairline-card rounded-2xl border-[#D8CCBA] shadow-[0_20px_44px_-20px_rgba(18,35,46,0.2)] bg-[#FFFCF8] flex flex-col lg:max-h-[calc(100vh-6.25rem)] overflow-hidden">
               {/* 1. Cabecera Centrada del Tarifario Oficial */}
               <div className="px-5 pt-4 pb-3.5 border-b border-[#E5DDD0] text-center bg-gradient-to-b from-[#FAF7F2] to-[#FFFCF8] shrink-0">
                 <span className="inline-flex items-center justify-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#B84A27]">
@@ -1178,9 +1176,9 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
                 {/* Selector Inteligente de Fecha de Salida */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-[#12232E]">
-                      1. Elige fecha de salida ({bookableCount} disp.)
-                    </label>
+                    <span className="text-[11px] font-bold text-[#12232E]">
+                      Fecha de salida ({bookableCount} disp.)
+                    </span>
 
                     {sortedDepartures.length > 0 && (
                       <div
@@ -1190,6 +1188,7 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
                       >
                         <button
                           type="button"
+                          aria-pressed={dateViewMode === 'list'}
                           onClick={() => setDateViewMode('list')}
                           className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold transition-colors cursor-pointer ${
                             dateViewMode === 'list'
@@ -1202,6 +1201,7 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
                         </button>
                         <button
                           type="button"
+                          aria-pressed={dateViewMode === 'calendar'}
                           onClick={() => setDateViewMode('calendar')}
                           className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold transition-colors cursor-pointer ${
                             dateViewMode === 'calendar'
@@ -1470,9 +1470,9 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
                 {/* Cantidad de Viajeros */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-[#12232E]">
-                      2. Cantidad de viajeros
-                    </label>
+                    <span className="text-[11px] font-bold text-[#12232E]">
+                      Cantidad de viajeros
+                    </span>
                     <span className="text-[10px] text-[#5C6B73]">Máx. {maxSpots} cupos</span>
                   </div>
 
@@ -1486,18 +1486,18 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
                         type="button"
                         onClick={() => setTravelers((t) => Math.max(1, t - 1))}
                         aria-label="Reducir viajeros"
-                        className="w-7 h-7 rounded-lg bg-[#FFFCF8] border border-[#E5DDD0] flex items-center justify-center hover:border-[#B84A27] cursor-pointer"
+                        className="w-8 h-8 rounded-lg bg-[#FFFCF8] border border-[#E5DDD0] flex items-center justify-center hover:border-[#B84A27] cursor-pointer"
                       >
                         <Minus className="w-3.5 h-3.5" />
                       </button>
-                      <span className="w-6 text-center font-mono text-xs font-bold">
+                      <span className="w-6 text-center font-mono text-xs font-bold tabular-nums">
                         {travelers}
                       </span>
                       <button
                         type="button"
                         onClick={() => setTravelers((t) => Math.min(maxSpots, t + 1))}
                         aria-label="Aumentar viajeros"
-                        className="w-7 h-7 rounded-lg bg-[#FFFCF8] border border-[#E5DDD0] flex items-center justify-center hover:border-[#B84A27] cursor-pointer"
+                        className="w-8 h-8 rounded-lg bg-[#FFFCF8] border border-[#E5DDD0] flex items-center justify-center hover:border-[#B84A27] cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>
