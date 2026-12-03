@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   CreditCard,
   KeyRound,
+  Loader2,
   Lock,
   MailCheck,
   RefreshCw,
@@ -31,7 +32,9 @@ import type { PaymentAttemptDto, PaymentMethodType, ReservationDto } from '../ty
 import {
   BookingStepIndicator,
   CountdownPill,
+  PaymentHoldChronometer,
   PeruPhoto,
+  ReservationTravelVoucher,
   StatusPill,
 } from '../components/ui/EditorialPrimitives';
 
@@ -50,9 +53,19 @@ export const CheckoutCulqiPage: React.FC = () => {
   const [paymentAttempt, setPaymentAttempt] = useState<PaymentAttemptDto | null>(null);
   const [providerRef, setProviderRef] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
+  const [processingStep, setProcessingStep] = useState<0 | 1 | 2>(0);
   const [cancelling, setCancelling] = useState(false);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   const attemptIdemKeyRef = useRef<string>(createIdempotencyKey());
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      setNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -91,6 +104,9 @@ export const CheckoutCulqiPage: React.FC = () => {
     if (!reservation) return;
 
     setProcessing(true);
+    setProcessingStep(0);
+    const stepTimer1 = window.setTimeout(() => setProcessingStep(1), 220);
+    const stepTimer2 = window.setTimeout(() => setProcessingStep(2), 480);
     try {
       // 1. Tokenización aislada vía Adaptador Culqi Checkout v4 / Sandbox AC11 (RS07: cero PAN/CVV en React)
       const tokenized = await culqiAdapter.tokenize({
@@ -165,6 +181,8 @@ export const CheckoutCulqiPage: React.FC = () => {
     } catch (err) {
       notifyError(err, 'No se pudo procesar el pago');
     } finally {
+      window.clearTimeout(stepTimer1);
+      window.clearTimeout(stepTimer2);
       setProcessing(false);
     }
   };
@@ -229,9 +247,10 @@ export const CheckoutCulqiPage: React.FC = () => {
   }
 
   const isPending = canCustomerCancel(reservation.status);
-  const isConfirmed = reservation.status.toLowerCase() === 'confirmed';
+  const statusLower = reservation.status.toLowerCase();
+  const isConfirmed = statusLower === 'confirmed';
+  const isCompleted = statusLower === 'completed';
   const isUnknown = paymentAttempt?.status?.toLowerCase() === 'unknown';
-  const nowMs = Date.now();
   const paymentDeadlineMs = new Date(reservation.paymentDeadlineAt).getTime();
   const validationDeadlineMs = new Date(reservation.validationDeadlineAt).getTime();
   // Spec 001 RF-60 & RF-87: durante los 5 min de tolerancia tras vencer los 15 min iniciales, se impiden nuevos intentos de pago
@@ -269,30 +288,21 @@ export const CheckoutCulqiPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Ventana Temporal 15 / 20 Minutos */}
+      {/* Cronómetro interactivo de alta visibilidad: 15 min pago + 5 min guarda bancaria */}
       {isPending && (
-        <div className="rounded-2xl bg-[#FBF4E4] border border-[#E8D2A0] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#7A4E0D]">
-              Tus cupos y tarifas están garantizados temporalmente
-            </p>
-            <p className="text-xs text-[#6B4A14] leading-relaxed max-w-2xl">
-              Cuentas con <strong>15 minutos</strong> para iniciar el pago (hasta{' '}
-              <span className="font-mono">{formatLimaDateTime(reservation.paymentDeadlineAt)}</span>
-              ) y una guarda adicional hasta 20 min (
-              <span className="font-mono">
-                {formatLimaDateTime(reservation.validationDeadlineAt)}
-              </span>
-              ) en caso de verificación bancaria.
-            </p>
-          </div>
-          <CountdownPill deadlineIso={reservation.paymentDeadlineAt} />
-        </div>
+        <PaymentHoldChronometer
+          paymentDeadlineIso={reservation.paymentDeadlineAt}
+          validationDeadlineIso={reservation.validationDeadlineAt}
+          totalFormatted={formatPen(reservation.total)}
+          paymentDeadlineLabel={formatLimaDateTime(reservation.paymentDeadlineAt)}
+          validationDeadlineLabel={formatLimaDateTime(reservation.validationDeadlineAt)}
+          isProcessing={processing}
+        />
       )}
 
       {/* Banner de Éxito */}
       {isConfirmed && (
-        <div className="rounded-2xl bg-[#E7F3EE] border border-[#B6DEC9] p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <div className="animate-stage-swap rounded-2xl bg-[#E7F3EE] border border-[#B6DEC9] p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div className="flex items-start gap-4">
             <div className="w-12 h-12 rounded-2xl bg-[#1B5E4A] text-white flex items-center justify-center shrink-0">
               <CheckCircle2 className="w-6 h-6" />
@@ -317,11 +327,21 @@ export const CheckoutCulqiPage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('/cuenta')}
-            className="px-5 py-3 rounded-xl bg-[#12232E] text-white text-xs font-bold cursor-pointer shrink-0"
+            className="no-print px-5 py-3 rounded-xl bg-[#12232E] text-white text-xs font-bold cursor-pointer shrink-0"
           >
             Ver en Mi Cuenta
           </button>
         </div>
+      )}
+
+      {/* Pase Oficial de Viaje y Voucher QR (imprimible y descargable en PDF) */}
+      {(isConfirmed || isCompleted) && (
+        <ReservationTravelVoucher
+          reservation={reservation}
+          travelerName={user?.fullName}
+          travelerEmail={user?.email}
+          providerReference={providerRef}
+        />
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -377,10 +397,17 @@ export const CheckoutCulqiPage: React.FC = () => {
                   <strong className="text-[#12232E]">{formatPen(reservation.total)} PEN</strong>.
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F3EDE2] border border-[#D2C6B4] text-[10px] font-semibold text-[#12232E]">
-                <KeyRound className="w-3 h-3 text-[#B84A27]" />
-                {culqiAdapter.publicKeyConfigured ? 'Conexión Segura' : 'Entorno de Prueba Seguro'}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {isPending && (
+                  <span className="lg:hidden">
+                    <CountdownPill deadlineIso={reservation.paymentDeadlineAt} />
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F3EDE2] border border-[#D2C6B4] text-[10px] font-semibold text-[#12232E]">
+                  <KeyRound className="w-3 h-3 text-[#B84A27]" />
+                  {culqiAdapter.publicKeyConfigured ? 'Conexión Segura' : 'Entorno de Prueba Seguro'}
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="group" aria-label="Método de pago">
@@ -441,37 +468,65 @@ export const CheckoutCulqiPage: React.FC = () => {
 
             <form onSubmit={handleStartPayment} className="space-y-4">
               <div
-                className={`p-5 rounded-2xl border space-y-3 ${
+                key={method}
+                className={`animate-stage-swap p-5 rounded-2xl border space-y-3.5 ${
                   method === 'yape'
-                    ? 'bg-[#FAF5FC] border-[#E2C8EB]'
+                    ? 'bg-[#FAF5FC] border-[#DEC2E8]'
                     : 'bg-[#FAF7F2] border-[#E5DDD0]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-bold text-[#12232E]">
                     {method === 'card'
                       ? 'Tokenización aislada de Tarjeta (Culqi Checkout)'
                       : 'Autorización instantánea con Yape (Culqi Checkout)'}
                   </span>
-                  <span className="font-mono text-[11px] text-[#5C6B73]">
-                    Moneda: PEN · Soles
-                  </span>
+                  {method === 'card' ? (
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold text-[#12232E]">
+                      <span className="px-2 py-0.5 rounded bg-[#FFFCF8] border border-[#D8CCBA]">
+                        VISA
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-[#FFFCF8] border border-[#D8CCBA]">
+                        MC
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-[#FFFCF8] border border-[#D8CCBA]">
+                        AMEX
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-[#FFFCF8] border border-[#D8CCBA]">
+                        DINERS
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#6B217E] text-white font-mono text-[10px] font-bold">
+                      Código de aprobación 6 dígitos
+                    </span>
+                  )}
                 </div>
 
-                <p className="text-xs text-[#5C6B73] leading-relaxed">
-                  Tu pago se procesa de forma encriptada mediante <strong>Culqi</strong> sin
-                  almacenar los datos de tu tarjeta en nuestra página, protegiendo tu operación
-                  contra cargos duplicados.
+                <p className="text-xs text-[#4C5C64] leading-relaxed">
+                  {method === 'card' ? (
+                    <>
+                      Tu pago se procesa de forma encriptada mediante <strong>Culqi</strong> sin
+                      almacenar los datos de tu tarjeta en nuestra página, protegiendo tu operación
+                      contra cargos duplicados.
+                    </>
+                  ) : (
+                    <>
+                      Autoriza en segundos con tu celular afiliado y el{' '}
+                      <strong>código de aprobación de tu app Yape</strong> mediante{' '}
+                      <strong>Culqi</strong>, con acreditación inmediata en Soles (PEN).
+                    </>
+                  )}
                 </p>
 
-                <div className="pt-2 border-t border-[#E5DDD0]/80 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                <div className="pt-2.5 border-t border-[#E5DDD0]/80 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
                   <div>
                     <span className="text-[#5C6B73] block">Comprobante enviado a:</span>
                     <strong className="text-[#12232E]">{user?.email ?? 'viajero@dmgotravel.com'}</strong>
                   </div>
                   <div>
                     <span className="text-[#5C6B73] block">Protección anti-duplicado:</span>
-                    <span className="font-semibold text-[#1B5E4A]">Activa para esta orden</span>
+                    <span className="font-semibold text-[#15523F]">Activa para esta orden</span>
                   </div>
                 </div>
 
@@ -484,6 +539,52 @@ export const CheckoutCulqiPage: React.FC = () => {
                   </div>
                 )}
               </div>
+
+              {processing && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="animate-stage-swap rounded-2xl bg-[#12232E] text-[#FFFCF8] p-4 space-y-2.5"
+                >
+                  <div className="flex items-center gap-2 text-xs font-bold">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#4AD9A6] shrink-0" />
+                    <span>Procesando cobro seguro en Soles (PEN)...</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+                    {[
+                      '1. Token seguro Culqi',
+                      '2. Autorización bancaria',
+                      '3. Confirmación oficial',
+                    ].map((stepLabel, idx) => {
+                      const done = processingStep > idx;
+                      const current = processingStep === idx;
+                      return (
+                        <div
+                          key={stepLabel}
+                          className={`px-2.5 py-1.5 rounded-lg border flex items-center gap-1.5 transition-colors ${
+                            done
+                              ? 'bg-[#15523F] border-[#2C7D63] text-[#FFFCF8]'
+                              : current
+                                ? 'bg-white/12 border-[#F0BC5E] text-[#FFFCF8]'
+                                : 'bg-white/5 border-white/10 text-[#FAF7F2]/65'
+                          }`}
+                        >
+                          <CheckCircle2
+                            className={`w-3.5 h-3.5 shrink-0 ${
+                              done
+                                ? 'text-[#4AD9A6]'
+                                : current
+                                  ? 'text-[#F0BC5E]'
+                                  : 'text-[#FAF7F2]/40'
+                            }`}
+                          />
+                          <span className="font-semibold truncate">{stepLabel}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div className="p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] text-[11px] text-[#5C6B73] flex items-start gap-2.5">
                 <ShieldCheck className="w-4 h-4 text-[#1B5E4A] shrink-0 mt-0.5" />
@@ -498,13 +599,19 @@ export const CheckoutCulqiPage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={processing || isPaymentBlocked}
-                    className="w-full sm:flex-1 py-3.5 px-6 rounded-xl bg-[#B84A27] hover:bg-[#943618] disabled:opacity-50 text-white text-xs font-bold shadow-sm transition-colors cursor-pointer"
+                    className={`w-full sm:flex-1 py-3.5 px-6 rounded-xl disabled:opacity-50 text-white text-xs font-bold shadow-sm transition-colors cursor-pointer ${
+                      method === 'yape'
+                        ? 'bg-[#6B217E] hover:bg-[#541864]'
+                        : 'bg-[#B84A27] hover:bg-[#943618]'
+                    }`}
                   >
                     {processing
                       ? 'Tokenizando y validando con Culqi...'
                       : inToleranceWindow
                         ? 'Plazo de 15 min vencido'
-                        : `Tokenizar y Pagar ${formatPen(reservation.total)} PEN`}
+                        : method === 'yape'
+                          ? `Pagar con Yape · ${formatPen(reservation.total)} PEN`
+                          : `Tokenizar y Pagar ${formatPen(reservation.total)} PEN`}
                   </button>
 
                   {!isUnknown && (

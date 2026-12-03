@@ -14,6 +14,7 @@ import {
   Mail,
   MailCheck,
   PlusCircle,
+  QrCode,
   Save,
   ShieldAlert,
   TicketCheck,
@@ -36,6 +37,7 @@ import {
   CountdownPill,
   GoogleMark,
   PaginationControls,
+  ReservationTravelVoucher,
   StatusPill,
 } from '../components/ui/EditorialPrimitives';
 
@@ -83,6 +85,7 @@ export const TravelerAccountPage: React.FC = () => {
 
   const [reservations, setReservations] = useState<ReservationDto[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [expandedVoucherId, setExpandedVoucherId] = useState<string | null>(null);
   const [page, setPage] = useState(parsedInitialPage);
   const [totalReservations, setTotalReservations] = useState(0);
   const [hasNext, setHasNext] = useState(false);
@@ -643,7 +646,11 @@ export const TravelerAccountPage: React.FC = () => {
                   return (
                     <article
                       key={res.id}
-                      className="rounded-2xl border border-[#E5DDD0] bg-[#FAF7F2] hover:border-[#D2C6B4] transition-colors p-5 sm:p-6 space-y-5"
+                      className={`rounded-2xl border transition-colors p-5 sm:p-6 space-y-5 ${
+                        isPending
+                          ? 'border-[#DFB895] bg-[#FFFCF8] shadow-[0_14px_30px_-18px_rgba(184,74,39,0.2)]'
+                          : 'border-[#E5DDD0] bg-[#FAF7F2] hover:border-[#D2C6B4]'
+                      }`}
                     >
                       {/* Encabezado limpio sin etiquetas técnicas */}
                       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -659,7 +666,14 @@ export const TravelerAccountPage: React.FC = () => {
                           </h3>
                         </div>
 
-                        {isPending && <CountdownPill deadlineIso={res.paymentDeadlineAt} />}
+                        {isPending && (
+                          <div className="flex flex-col sm:items-end gap-1">
+                            <CountdownPill deadlineIso={res.paymentDeadlineAt} />
+                            <span className="font-mono text-[11px] text-[#5C6B73]">
+                              Límite: {formatLimaDateTime(res.paymentDeadlineAt)}
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       {/* Detalles claros en 3 bloques */}
@@ -763,16 +777,43 @@ export const TravelerAccountPage: React.FC = () => {
                             </>
                           )}
                           {(isConfirmed || isCompleted) && (
-                            <Link
-                              to={`/checkout/${res.id}`}
-                              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#12232E] hover:bg-[#263D4D] text-white text-xs font-bold transition-colors"
-                            >
-                              Ver comprobante
-                              <ArrowRight className="w-3.5 h-3.5" />
-                            </Link>
+                            <>
+                              <button
+                                type="button"
+                                aria-expanded={expandedVoucherId === res.id}
+                                onClick={() =>
+                                  setExpandedVoucherId((prev) => (prev === res.id ? null : res.id))
+                                }
+                                className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+                                  expandedVoucherId === res.id
+                                    ? 'border-[#B84A27] bg-[#F7EAE4] text-[#943618]'
+                                    : 'border-[#D2C4AE] bg-[#FFFCF8] hover:border-[#12232E]/50 text-[#12232E]'
+                                }`}
+                              >
+                                <QrCode className="w-3.5 h-3.5" />
+                                {expandedVoucherId === res.id ? 'Ocultar pase QR' : 'Pase de viaje QR'}
+                              </button>
+                              <Link
+                                to={`/checkout/${res.id}`}
+                                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#12232E] hover:bg-[#263D4D] text-white text-xs font-bold transition-colors"
+                              >
+                                Ver comprobante
+                                <ArrowRight className="w-3.5 h-3.5" />
+                              </Link>
+                            </>
                           )}
                         </div>
                       </div>
+
+                      {(isConfirmed || isCompleted) && expandedVoucherId === res.id && (
+                        <div className="pt-2">
+                          <ReservationTravelVoucher
+                            reservation={res}
+                            travelerName={profile?.fullName ?? user?.fullName}
+                            travelerEmail={travelerEmail}
+                          />
+                        </div>
+                      )}
                     </article>
                   );
                 })}

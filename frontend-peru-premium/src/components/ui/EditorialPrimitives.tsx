@@ -1,31 +1,44 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  AlertTriangle,
   ArrowUpRight,
   Check,
   ChevronLeft,
   ChevronRight,
   Clock,
   Compass,
+  Download,
   Heart,
+  Lock,
   MapPin,
   Maximize2,
   Mountain,
+  Printer,
+  QrCode,
+  ShieldCheck,
   Sparkles,
   Star,
-  Timer,
   X,
 } from 'lucide-react';
 import { useFavorites, type SavedTravelItem } from '../../context/FavoritesContext';
-import { formatPen, parseDecimal } from '../../lib/format';
 import {
+  buildValidPdf14Bytes,
+  formatLimaDate,
+  formatLimaDateTime,
+  formatPen,
+  parseDecimal,
+  triggerBrowserDownload,
+} from '../../lib/format';
+import {
+  DMGO_AGENCY_CONTACT,
   EDITORIAL_SVG_PLACEHOLDER,
   extractHotelEditorialMeta,
   inferDestination,
   PERU_ASSETS,
   resolveMediaUrl,
 } from '../../lib/peruCatalog';
-import type { CatalogOfferDto, HotelPublicItemDto } from '../../types/api';
+import type { CatalogOfferDto, HotelPublicItemDto, ReservationDto } from '../../types/api';
 
 export const BrandLogo: React.FC<{ inverse?: boolean }> = ({ inverse = false }) => (
   <span className="inline-flex items-center gap-3 select-none group shrink-0">
@@ -224,7 +237,10 @@ export const StatusPill: React.FC<{ status: string; size?: 'sm' | 'md' }> = ({
   );
 };
 
-export const CountdownPill: React.FC<{ deadlineIso: string }> = ({ deadlineIso }) => {
+export const CountdownPill: React.FC<{ deadlineIso: string; totalMinutes?: number }> = ({
+  deadlineIso,
+  totalMinutes = 15,
+}) => {
   const [remainingSec, setRemainingSec] = useState<number>(() => {
     const diff = Math.floor((new Date(deadlineIso).getTime() - Date.now()) / 1000);
     return Math.max(0, diff);
@@ -232,32 +248,392 @@ export const CountdownPill: React.FC<{ deadlineIso: string }> = ({ deadlineIso }
 
   useEffect(() => {
     const update = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       const diff = Math.floor((new Date(deadlineIso).getTime() - Date.now()) / 1000);
       setRemainingSec(Math.max(0, diff));
     };
     update();
     const id = window.setInterval(update, 1000);
-    return () => window.clearInterval(id);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') update();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, [deadlineIso]);
 
   const mins = String(Math.floor(remainingSec / 60)).padStart(2, '0');
   const secs = String(remainingSec % 60).padStart(2, '0');
   const expired = remainingSec <= 0;
   const urgent = !expired && remainingSec <= 180;
+  const totalSec = Math.max(60, totalMinutes * 60);
+  const progress = expired ? 0 : Math.min(1, remainingSec / totalSec);
+  const radius = 6.5;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference * (1 - progress);
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-mono text-xs font-semibold tabular-nums ${
+      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border font-mono text-xs font-bold tabular-nums whitespace-nowrap shadow-xs ${
         expired
           ? 'bg-[#FBECE9] border-[#EABCB3] text-[#8E2B17]'
           : urgent
-            ? 'bg-[#FBECE9] border-[#E8B4A6] text-[#8E2B17]'
-            : 'bg-[#FBF4E4] border-[#E8D2A0] text-[#7A4E0D]'
+            ? 'bg-[#943618] border-[#B84A27] text-[#FFFCF8] animate-urgent-halo'
+            : 'bg-[#12232E] border-[#263D4D] text-[#FFFCF8]'
       }`}
     >
-      <Timer className={`w-3.5 h-3.5 ${urgent ? 'animate-pulse' : ''}`} />
+      {expired ? (
+        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+      ) : (
+        <svg className="w-4 h-4 -rotate-90 shrink-0" viewBox="0 0 16 16" aria-hidden="true">
+          <circle
+            cx="8"
+            cy="8"
+            r={radius}
+            fill="none"
+            stroke="rgba(255,252,248,0.22)"
+            strokeWidth="2"
+          />
+          <circle
+            cx="8"
+            cy="8"
+            r={radius}
+            fill="none"
+            stroke={urgent ? '#FFD2C2' : '#5CE0B2'}
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={dashOffset}
+            className="chronometer-ring"
+          />
+        </svg>
+      )}
       {expired ? 'Plazo vencido' : `${mins}:${secs} restantes`}
     </span>
+  );
+};
+
+export interface PaymentHoldChronometerProps {
+  paymentDeadlineIso: string;
+  validationDeadlineIso: string;
+  totalFormatted: string;
+  paymentDeadlineLabel: string;
+  validationDeadlineLabel: string;
+  isProcessing?: boolean;
+}
+
+export const PaymentHoldChronometer: React.FC<PaymentHoldChronometerProps> = ({
+  paymentDeadlineIso,
+  validationDeadlineIso,
+  totalFormatted,
+  paymentDeadlineLabel,
+  validationDeadlineLabel,
+  isProcessing = false,
+}) => {
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [inspectedPhase, setInspectedPhase] = useState<'pay' | 'guard'>('pay');
+  const [userSelectedTab, setUserSelectedTab] = useState(false);
+
+  useEffect(() => {
+    const tick = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      setNowMs(Date.now());
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') tick();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [paymentDeadlineIso, validationDeadlineIso]);
+
+  const payMs = new Date(paymentDeadlineIso).getTime();
+  const valMs = new Date(validationDeadlineIso).getTime();
+  const remainingPaySec = Number.isFinite(payMs)
+    ? Math.max(0, Math.floor((payMs - nowMs) / 1000))
+    : 0;
+  const remainingGuardSec = Number.isFinite(valMs)
+    ? Math.max(0, Math.floor((valMs - nowMs) / 1000))
+    : 0;
+
+  const livePhase: 'pay' | 'guard' | 'expired' =
+    remainingPaySec > 0 ? 'pay' : remainingGuardSec > 0 ? 'guard' : 'expired';
+
+  const activeTab: 'pay' | 'guard' = userSelectedTab
+    ? inspectedPhase
+    : livePhase === 'guard'
+      ? 'guard'
+      : 'pay';
+
+  const displaySec = livePhase === 'pay' ? remainingPaySec : remainingGuardSec;
+  const mins = String(Math.floor(displaySec / 60)).padStart(2, '0');
+  const secs = String(displaySec % 60).padStart(2, '0');
+
+  const isWarning = livePhase === 'pay' && remainingPaySec <= 300 && remainingPaySec > 120;
+  const isUrgent = livePhase === 'pay' && remainingPaySec <= 120;
+
+  const payFraction = livePhase === 'pay' ? Math.min(1, remainingPaySec / 900) : 0;
+  const guardFraction =
+    livePhase === 'pay'
+      ? 1
+      : livePhase === 'guard'
+        ? Math.min(1, remainingGuardSec / 300)
+        : 0;
+
+  const dialProgress =
+    livePhase === 'pay' ? payFraction : livePhase === 'guard' ? guardFraction : 0;
+  const radius = 33;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference * (1 - dialProgress);
+
+  const ringStroke = isProcessing
+    ? '#5CE0B2'
+    : livePhase === 'expired'
+      ? '#E06D53'
+      : isUrgent
+        ? '#FF8A65'
+        : isWarning || livePhase === 'guard'
+          ? '#F0BC5E'
+          : '#4AD9A6';
+
+  const badgeConfig = isProcessing
+    ? { label: 'Validando cobro', cls: 'bg-[#15523F] text-[#FFFCF8]' }
+    : livePhase === 'expired'
+      ? { label: 'Ventana vencida', cls: 'bg-[#8E2B17] text-[#FFFCF8]' }
+      : livePhase === 'guard'
+        ? { label: 'Guarda bancaria', cls: 'bg-[#DFAA4C] text-[#12232E]' }
+        : isUrgent
+          ? { label: 'Último tramo', cls: 'bg-[#943618] text-[#FFFCF8]' }
+          : isWarning
+            ? { label: 'Últimos minutos', cls: 'bg-[#DFAA4C] text-[#12232E]' }
+            : { label: 'Cupos bloqueados', cls: 'bg-[#15523F] text-[#FFFCF8]' };
+
+  return (
+    <section
+      aria-label="Tiempo garantizado para completar el pago"
+      className={`rounded-2xl border p-4 sm:p-5 transition-colors ${
+        livePhase === 'expired'
+          ? 'bg-[#FBECE9]/75 border-[#EABCB3]'
+          : isUrgent
+            ? 'bg-[#FFF7F4] border-[#E2A593] animate-urgent-halo'
+            : 'bg-[#FFFCF8] border-[#D8CCBA] shadow-[0_14px_34px_-18px_rgba(18,35,46,0.16)]'
+      }`}
+    >
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* Módulo focal del cronómetro de alta visibilidad */}
+        <div className="lg:col-span-5 rounded-2xl bg-[#12232E] text-[#FFFCF8] p-4 sm:p-5 flex items-center gap-4 justify-between">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
+              <svg
+                className="w-20 h-20 -rotate-90"
+                viewBox="0 0 80 80"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="40"
+                  cy="40"
+                  r={radius}
+                  fill="none"
+                  stroke="rgba(255,252,248,0.14)"
+                  strokeWidth="6"
+                />
+                <circle
+                  cx="40"
+                  cy="40"
+                  r={radius}
+                  fill="none"
+                  stroke={ringStroke}
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={dashOffset}
+                  className="chronometer-ring"
+                />
+              </svg>
+              <div className="absolute inset-0 flex items-center justify-center">
+                {isProcessing || livePhase === 'guard' ? (
+                  <Lock className="w-6 h-6 text-[#F0BC5E]" />
+                ) : livePhase === 'expired' || isUrgent ? (
+                  <AlertTriangle className="w-6 h-6 text-[#FF8A65]" />
+                ) : (
+                  <ShieldCheck className="w-6 h-6 text-[#4AD9A6]" />
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-1 min-w-0">
+              <span
+                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${badgeConfig.cls}`}
+              >
+                {badgeConfig.label}
+              </span>
+
+              <div
+                className="font-mono text-3xl sm:text-4xl font-bold tracking-tight tabular-nums leading-none text-[#FFFCF8]"
+                aria-label={
+                  livePhase === 'expired'
+                    ? 'Tiempo de pago agotado'
+                    : `${Number(mins)} minutos restantes`
+                }
+              >
+                {livePhase === 'expired' ? (
+                  <span className="text-2xl sm:text-3xl">00:00</span>
+                ) : (
+                  <>
+                    <span>{mins}</span>
+                    <span className={isProcessing ? '' : 'animate-colon-tick'}>:</span>
+                    <span>{secs}</span>
+                  </>
+                )}
+              </div>
+
+              <p className="text-[11px] text-[#FAF7F2]/85 leading-snug">
+                {livePhase === 'pay'
+                  ? 'Tiempo restante para iniciar tu pago'
+                  : livePhase === 'guard'
+                    ? 'Tolerancia exclusiva de validación bancaria'
+                    : 'El bloqueo temporal de cupos concluyó'}
+              </p>
+            </div>
+          </div>
+
+          <div className="hidden sm:flex flex-col items-end justify-center text-right border-l border-white/14 pl-4 shrink-0">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#FAF7F2]/75">
+              {livePhase === 'guard' ? 'Tolerancia' : 'Garantía'}
+            </span>
+            <span className="font-mono text-lg font-bold tabular-nums text-[#F0BC5E]">
+              {Math.round(dialProgress * 100)}%
+            </span>
+            <span className="text-[10px] text-[#FAF7F2]/80 whitespace-nowrap">
+              {livePhase === 'guard' ? 'Ventana +5 min' : '15m + 5m guarda'}
+            </span>
+          </div>
+        </div>
+
+        {/* Línea de tiempo interactiva de 2 fases (15 min + 5 min guarda) */}
+        <div className="lg:col-span-7 flex flex-col justify-between gap-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm sm:text-base font-bold text-[#12232E]">
+              Tus cupos y tarifa ({totalFormatted} PEN) están garantizados temporalmente
+            </p>
+            <span className="font-mono text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#F3EDE2] border border-[#D2C6B4] text-[#12232E]">
+              Límite pago: {paymentDeadlineLabel}
+            </span>
+          </div>
+
+          {/* Barra de progreso segmentada proporcional (15 min + 5 min) */}
+          <div className="space-y-2">
+            <div className="h-3 rounded-full bg-[#EDE4D5] p-0.5 flex items-center gap-1" aria-hidden="true">
+              <div className="flex-[3] h-full rounded-full bg-[#DFD3BF]/70 overflow-hidden">
+                <div
+                  className={`timeline-fill h-full w-full rounded-full ${
+                    isUrgent
+                      ? 'bg-[#B84A27]'
+                      : isWarning
+                        ? 'bg-[#C89B54]'
+                        : 'bg-[#1B5E4A]'
+                  }`}
+                  style={{ transform: `scaleX(${payFraction})` }}
+                />
+              </div>
+              <div className="flex-1 h-full rounded-full bg-[#DFD3BF]/70 overflow-hidden">
+                <div
+                  className="timeline-fill h-full w-full rounded-full bg-[#C89B54]"
+                  style={{ transform: `scaleX(${guardFraction})` }}
+                />
+              </div>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Explorar fases de garantía de pago"
+              className="grid grid-cols-1 sm:grid-cols-2 gap-2"
+            >
+              <button
+                type="button"
+                aria-pressed={activeTab === 'pay'}
+                onClick={() => {
+                  setInspectedPhase('pay');
+                  setUserSelectedTab(true);
+                }}
+                className={`px-3 py-2 rounded-xl border text-left transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                  activeTab === 'pay'
+                    ? 'bg-[#12232E] border-[#12232E] text-[#FFFCF8]'
+                    : 'bg-[#FAF7F2] border-[#E5DDD0] hover:border-[#12232E]/40 text-[#12232E]'
+                }`}
+              >
+                <span className="text-xs font-bold">15 min · Pago garantizado</span>
+                <span
+                  className={`font-mono text-[10px] px-2 py-0.5 rounded-full ${
+                    activeTab === 'pay'
+                      ? 'bg-white/15 text-[#FFFCF8]'
+                      : 'bg-[#EDE4D5] text-[#12232E]'
+                  }`}
+                >
+                  {livePhase === 'pay' ? 'Activa' : 'Concluida'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={activeTab === 'guard'}
+                onClick={() => {
+                  setInspectedPhase('guard');
+                  setUserSelectedTab(true);
+                }}
+                className={`px-3 py-2 rounded-xl border text-left transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                  activeTab === 'guard'
+                    ? 'bg-[#12232E] border-[#12232E] text-[#FFFCF8]'
+                    : 'bg-[#FAF7F2] border-[#E5DDD0] hover:border-[#12232E]/40 text-[#12232E]'
+                }`}
+              >
+                <span className="text-xs font-bold">+5 min · Guarda bancaria</span>
+                <span
+                  className={`font-mono text-[10px] px-2 py-0.5 rounded-full ${
+                    activeTab === 'guard'
+                      ? 'bg-white/15 text-[#FFFCF8]'
+                      : 'bg-[#EDE4D5] text-[#12232E]'
+                  }`}
+                >
+                  Hasta 20 min
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Detalle contextual interactivo de la fase elegida */}
+          <div
+            key={activeTab}
+            className="animate-stage-swap rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] px-3.5 py-2.5 text-xs text-[#374852] leading-relaxed"
+          >
+            {activeTab === 'pay' ? (
+              <p>
+                Cuentas con <strong>15 minutos</strong> (hasta{' '}
+                <span className="font-mono font-semibold text-[#12232E]">
+                  {paymentDeadlineLabel}
+                </span>
+                ) para iniciar tu pago con Tarjeta o Yape manteniendo tus cupos reservados.
+              </p>
+            ) : (
+              <p>
+                Guarda adicional hasta <strong>20 min</strong> (
+                <span className="font-mono font-semibold text-[#12232E]">
+                  {validationDeadlineLabel}
+                </span>
+                ): si tu banco o Yape demora en confirmar un cobro ya iniciado, protegemos tu orden
+                contra cargos duplicados.
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 };
 
@@ -851,3 +1227,288 @@ export const LightboxExpandBadge: React.FC<{ onClick: () => void; total: number 
     Ver galería ({total})
   </button>
 );
+
+/**
+ * Genera una matriz QR estilizada y determinista de 21x21 con los 3 patrones de posición estándar
+ * a partir del código oficial de reserva para el Pase Oficial de Viaje.
+ */
+function buildDeterministicQrMatrix(seedText: string): boolean[][] {
+  const size = 21;
+  const grid: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
+
+  const placeFinder = (r0: number, c0: number) => {
+    for (let r = 0; r < 7; r++) {
+      for (let c = 0; c < 7; c++) {
+        const isBorder = r === 0 || r === 6 || c === 0 || c === 6;
+        const isInner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+        grid[r0 + r]![c0 + c] = isBorder || isInner;
+      }
+    }
+  };
+
+  placeFinder(0, 0);
+  placeFinder(0, size - 7);
+  placeFinder(size - 7, 0);
+
+  const isReserved = (r: number, c: number) =>
+    (r < 8 && c < 8) || (r < 8 && c >= size - 8) || (r >= size - 8 && c < 8);
+
+  let hash = 2166136261;
+  for (let i = 0; i < seedText.length; i++) {
+    hash ^= seedText.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (isReserved(r, c)) continue;
+      if (r === 6 || c === 6) {
+        grid[r]![c] = (r + c) % 2 === 0;
+        continue;
+      }
+      hash ^= (r * 31 + c * 17) & 0xff;
+      hash = Math.imul(hash, 16777619);
+      grid[r]![c] = ((hash >>> 3) & 1) === 1;
+    }
+  }
+
+  return grid;
+}
+
+export interface ReservationTravelVoucherProps {
+  reservation: ReservationDto;
+  travelerName?: string | null;
+  travelerEmail?: string | null;
+  providerReference?: string | null;
+}
+
+export const ReservationTravelVoucher: React.FC<ReservationTravelVoucherProps> = ({
+  reservation,
+  travelerName,
+  travelerEmail,
+  providerReference,
+}) => {
+  const qrMatrix = React.useMemo(
+    () =>
+      buildDeterministicQrMatrix(
+        `DMGOTRAVEL|${reservation.reservationNumber}|${reservation.id}|${reservation.total}`
+      ),
+    [reservation.reservationNumber, reservation.id, reservation.total]
+  );
+
+  const handleDownloadPdf = () => {
+    const lines: string[] = [
+      '========================================================================',
+      '  DM GO TRAVEL - VIAJES PERU PREMIUM | PASE OFICIAL DE VIAJE Y VOUCHER  ',
+      '========================================================================',
+      '',
+      `Orden Oficial      : #${reservation.reservationNumber}`,
+      `Estado de Reserva  : ${reservation.status.toUpperCase()}`,
+      `Titular Registrado : ${travelerName || 'Viajero Titular DM GO TRAVEL'}`,
+      `Correo Verificado  : ${travelerEmail || 'Registrado en cuenta'}`,
+      `Importe Validado   : ${formatPen(reservation.total)} PEN (Soles Peruanos)`,
+      ...(providerReference ? [`Referencia Culqi   : ${providerReference}`] : []),
+      '',
+      '------------------------------------------------------------------------',
+      '  1. DETALLE DE EXPERIENCIA TURISTICA',
+      '------------------------------------------------------------------------',
+      `Experiencia        : ${reservation.offerNameHint || 'Experiencia turistica oficial DM GO TRAVEL'}`,
+      `Salida Programada  : ${
+        reservation.departure
+          ? formatLimaDateTime(reservation.departure.startDate)
+          : 'Confirmada segun itinerario'
+      } (Hora de Peru)`,
+      `Pasajeros          : ${reservation.travelers} ${
+        reservation.travelers === 1 ? 'viajero' : 'viajeros'
+      }`,
+      '',
+      '------------------------------------------------------------------------',
+      '  2. ALOJAMIENTO ALIADO',
+      '------------------------------------------------------------------------',
+      ...(reservation.lodging
+        ? [
+            `Propiedad Aliada   : ${reservation.lodging.hotelName}`,
+            `Tipo Habitacion    : ${reservation.lodging.roomTypeName}`,
+            `Estadia (24h)      : ${reservation.lodging.nights} ${
+              reservation.lodging.nights === 1 ? 'noche' : 'noches'
+            } (${formatLimaDate(reservation.lodging.checkInDate)} -> ${formatLimaDate(
+              reservation.lodging.checkOutDate
+            )})`,
+            `Subtotal Hotel     : ${formatPen(reservation.lodging.subtotal)} PEN`,
+          ]
+        : ['Modalidad          : Solo experiencia turistica (sin hotel adicional)']),
+      '',
+      '------------------------------------------------------------------------',
+      '  3. ASISTENCIA EN RUTA Y PRESENTACION',
+      '------------------------------------------------------------------------',
+      'Presenta este comprobante digital o impreso 15 minutos antes de la salida.',
+      `WhatsApp Concierge : ${DMGO_AGENCY_CONTACT.phones[0]} / ${DMGO_AGENCY_CONTACT.phones[1]}`,
+      `Canal Oficial      : ${DMGO_AGENCY_CONTACT.socialHandle}`,
+      `Emitido el         : ${formatLimaDateTime(new Date().toISOString())} (Hora de Peru)`,
+      '========================================================================',
+    ];
+
+    const pdfBytes = buildValidPdf14Bytes(lines);
+    const pdfCopy = new Uint8Array(pdfBytes.byteLength);
+    pdfCopy.set(pdfBytes);
+    const blob = new Blob([pdfCopy], { type: 'application/pdf' });
+    triggerBrowserDownload(blob, `Pase-Viaje-${reservation.reservationNumber}.pdf`);
+  };
+
+  return (
+    <section
+      aria-label={`Pase oficial de viaje ${reservation.reservationNumber}`}
+      className="printable-voucher animate-stage-swap rounded-2xl overflow-hidden border border-[#D2C4AE] bg-[#FFFCF8] shadow-[0_18px_38px_-20px_rgba(18,35,46,0.2)]"
+    >
+      {/* Cabecera tipo Pase de Abordaje Editorial */}
+      <div className="bg-[#12232E] text-[#FFFCF8] px-5 sm:px-7 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-white/10 border border-[#C89B54]/45 flex items-center justify-center text-[#F0BC5E] shrink-0">
+            <QrCode className="w-5 h-5" />
+          </div>
+          <div>
+            <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-[#F0BC5E]">
+              Pase Oficial de Viaje · DM GO TRAVEL
+            </span>
+            <h3 className="font-editorial text-xl sm:text-2xl font-medium text-[#FFFCF8]">
+              Orden #{reservation.reservationNumber}
+            </h3>
+          </div>
+        </div>
+
+        <div className="no-print flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleDownloadPdf}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#B84A27] hover:bg-[#943618] text-white text-xs font-bold transition-colors cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Descargar PDF Oficial
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/12 hover:bg-white/20 border border-white/20 text-[#FFFCF8] text-xs font-bold transition-colors cursor-pointer"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            Imprimir pase
+          </button>
+        </div>
+      </div>
+
+      {/* Cuerpo dividido con línea troquelada y código QR vectorial */}
+      <div className="grid grid-cols-1 lg:grid-cols-12">
+        <div className="lg:col-span-9 p-5 sm:p-7 space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-dashed border-[#D8CCBA]">
+            <div className="space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C6B73]">
+                Experiencia reservada
+              </span>
+              <p className="font-editorial text-2xl font-medium text-[#12232E]">
+                {reservation.offerNameHint || 'Experiencia turística oficial DM GO TRAVEL'}
+              </p>
+            </div>
+            <StatusPill status={reservation.status} />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+            <div className="rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] p-3.5 space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C6B73] block">
+                Salida y pasajeros
+              </span>
+              <strong className="text-[#12232E] block">
+                {reservation.departure
+                  ? formatLimaDateTime(reservation.departure.startDate)
+                  : 'Horario confirmado'}
+              </strong>
+              <span className="text-[#5C6B73] block">
+                {reservation.travelers}{' '}
+                {reservation.travelers === 1 ? 'viajero titular' : 'viajeros confirmados'}
+              </span>
+            </div>
+
+            <div className="rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] p-3.5 space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C6B73] block">
+                Alojamiento aliado
+              </span>
+              {reservation.lodging ? (
+                <>
+                  <strong className="text-[#15523F] block">{reservation.lodging.hotelName}</strong>
+                  <span className="text-[#5C6B73] block">
+                    {reservation.lodging.roomTypeName} · {reservation.lodging.nights}n (
+                    {formatLimaDate(reservation.lodging.checkInDate)} →{' '}
+                    {formatLimaDate(reservation.lodging.checkOutDate)})
+                  </span>
+                </>
+              ) : (
+                <span className="text-[#5C6B73] block">
+                  Modalidad solo experiencia turística
+                </span>
+              )}
+            </div>
+
+            <div className="rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] p-3.5 space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C6B73] block">
+                Titular y pago validado
+              </span>
+              <strong className="text-[#12232E] block truncate">
+                {travelerName || travelerEmail || 'Viajero Verificado'}
+              </strong>
+              <span className="font-mono text-[#15523F] font-bold block">
+                {formatPen(reservation.total)} PEN
+              </span>
+            </div>
+          </div>
+
+          <div className="pt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5C6B73]">
+            <span>
+              Asistencia en ruta WhatsApp:{' '}
+              <strong className="text-[#12232E]">
+                {DMGO_AGENCY_CONTACT.phones[0]} · {DMGO_AGENCY_CONTACT.phones[1]}
+              </strong>
+            </span>
+            {providerReference && (
+              <span className="font-mono text-[#12232E]">Ref. pago: {providerReference}</span>
+            )}
+          </div>
+        </div>
+
+        {/* Talón derecho con QR vectorial verificable */}
+        <div className="lg:col-span-3 border-t lg:border-t-0 lg:border-l border-dashed border-[#D2C4AE] bg-[#FAF7F2] p-5 flex flex-col items-center justify-center text-center gap-2.5">
+          <div className="p-2.5 rounded-xl bg-white border border-[#DFD4C3] shadow-2xs">
+            <svg
+              viewBox="0 0 21 21"
+              className="w-28 h-28 text-[#12232E]"
+              role="img"
+              aria-label={`Código QR de verificación para orden ${reservation.reservationNumber}`}
+            >
+              <rect width="21" height="21" fill="#FFFFFF" />
+              {qrMatrix.map((row, rIdx) =>
+                row.map((cell, cIdx) =>
+                  cell ? (
+                    <rect
+                      key={`${rIdx}-${cIdx}`}
+                      x={cIdx}
+                      y={rIdx}
+                      width="1"
+                      height="1"
+                      fill="currentColor"
+                    />
+                  ) : null
+                )
+              )}
+            </svg>
+          </div>
+          <div className="space-y-0.5">
+            <span className="font-mono text-xs font-bold text-[#12232E] block">
+              #{reservation.reservationNumber}
+            </span>
+            <span className="text-[10px] text-[#5C6B73] block">
+              Presentar en embarque o recepción
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};

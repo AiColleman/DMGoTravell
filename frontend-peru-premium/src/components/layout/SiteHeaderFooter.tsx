@@ -174,7 +174,8 @@ export const PublicEditorialLayout: React.FC = () => {
   const hasStickyMobileBookingBar =
     pathname.startsWith('/tours/') ||
     pathname.startsWith('/paquetes/') ||
-    pathname.startsWith('/experiencias/');
+    pathname.startsWith('/experiencias/') ||
+    pathname.startsWith('/hoteles/');
   const hideFloatingAssist = pathname.startsWith('/acceso') || pathname.startsWith('/checkout');
   const whatsappClean = DMGO_AGENCY_CONTACT.phones[0].replace(/\s+/g, '');
   const whatsappHref = `https://wa.me/51${whatsappClean}?text=${encodeURIComponent(

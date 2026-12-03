@@ -114,6 +114,12 @@ describe('Viajes Perú Premium — Navegación Editorial e Integración UI', () 
     expect(
       await screen.findByRole('heading', { name: /^Mis Reservas$/i })
     ).toBeInTheDocument();
+
+    // Verifica despliegue del Pase Oficial de Viaje con código QR en reservas confirmadas
+    const qrPassBtn = await screen.findByRole('button', { name: /Pase de viaje QR/i });
+    fireEvent.click(qrPassBtn);
+    expect(screen.getByText(/Pase Oficial de Viaje · DM GO TRAVEL/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Descargar PDF Oficial/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /Mis Reservas/i })).toHaveAttribute(
       'aria-selected',
       'true'
@@ -225,6 +231,17 @@ describe('Viajes Perú Premium — Navegación Editorial e Integración UI', () 
     expect(screen.queryByPlaceholderText(/4111/i)).not.toBeInTheDocument();
     expect(screen.queryByPlaceholderText(/12\/28/i)).not.toBeInTheDocument();
 
+    // Verifica cronómetro interactivo de 2 fases (15 min pago + 5 min guarda bancaria) y cambio de medio Yape
+    const phaseGuardBtn = screen.getByRole('button', { name: /\+5 min · Guarda bancaria/i });
+    fireEvent.click(phaseGuardBtn);
+    expect(phaseGuardBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(/protegemos tu orden contra cargos duplicados/i)).toBeInTheDocument();
+
+    const yapeBtn = screen.getByRole('button', { name: /Yape Instantáneo/i });
+    fireEvent.click(yapeBtn);
+    expect(yapeBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(/Código de aprobación 6 dígitos/i)).toBeInTheDocument();
+
     // Verifica RC12 / ADR-009 / AC04: ningún accessToken real ni demo se persiste en storage
     const allSessionValues = Object.keys(window.sessionStorage).map(
       (k) => window.sessionStorage.getItem(k) ?? ''
@@ -330,6 +347,14 @@ describe('Viajes Perú Premium — Navegación Editorial e Integración UI', () 
     expect(screen.getByText(/Desayuno Buffet \(7:00 am - 9:00 am\)/i)).toBeInTheDocument();
     expect(screen.getByText('Hab. Matrimonial Queen')).toBeInTheDocument();
     expect(screen.getByText('Hab. Doble (4 pers.)')).toBeInTheDocument();
+
+    // Verifica filtro rápido interactivo por capacidad de huéspedes en el hotel
+    const familyFilterBtn = screen.getByRole('button', { name: /3\+ huéspedes \/ Familiar/i });
+    fireEvent.click(familyFilterBtn);
+    expect(familyFilterBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByText('Hab. Individual')).not.toBeInTheDocument();
+    expect(screen.getByText('Hab. Doble (4 pers.)')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Todas \(8\)$/i }));
 
     // RF-55: las habitaciones con foto registrada muestran su imagen ficticia dedicada
     expect(

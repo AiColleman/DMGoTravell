@@ -203,6 +203,7 @@ export const HotelDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [roomCapacityFilter, setRoomCapacityFilter] = useState<'all' | '1-2' | '3+'>('all');
 
   useEffect(() => {
     let active = true;
@@ -216,6 +217,7 @@ export const HotelDetailPage: React.FC = () => {
       setLoading(true);
       setNotAvailable(false);
       setActiveImageIdx(0);
+      setRoomCapacityFilter('all');
       try {
         const detail = await hotelsApi.getPublicDetail(id);
         if (active) {
@@ -270,6 +272,20 @@ export const HotelDetailPage: React.FC = () => {
     });
   }, [hotel]);
 
+  const coupleRoomsCount = useMemo(
+    () => sortedRooms.filter((r) => r.capacity <= 2).length,
+    [sortedRooms]
+  );
+  const familyRoomsCount = useMemo(
+    () => sortedRooms.filter((r) => r.capacity >= 3).length,
+    [sortedRooms]
+  );
+  const filteredRooms = useMemo(() => {
+    if (roomCapacityFilter === '1-2') return sortedRooms.filter((r) => r.capacity <= 2);
+    if (roomCapacityFilter === '3+') return sortedRooms.filter((r) => r.capacity >= 3);
+    return sortedRooms;
+  }, [sortedRooms, roomCapacityFilter]);
+
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-12 space-y-6">
@@ -311,7 +327,7 @@ export const HotelDetailPage: React.FC = () => {
     hotel.lowestBasePrice ?? (sortedRooms[0] ? sortedRooms[0].basePrice : null);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-8 py-10 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-8 py-10 pb-28 lg:pb-12 space-y-8">
       {/* Migas y Encabezado Oficial */}
       <div className="space-y-3">
         <Link
@@ -529,7 +545,7 @@ export const HotelDetailPage: React.FC = () => {
 
           {/* Habitaciones y Tarifas Oficiales (Spec 007 RF-6, RF-10, RF-22, RF-32, RF-55, RF-56) */}
           <section className="hairline-card rounded-2xl p-6 sm:p-8 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-[#E5DDD0]">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[#E5DDD0]">
               <div>
                 <h2 className="font-editorial text-2xl font-medium text-[#12232E]">
                   Habitaciones y Tarifas Oficiales ({sortedRooms.length})
@@ -538,23 +554,53 @@ export const HotelDetailPage: React.FC = () => {
                   Tarifa fija por habitación por noche (período de 24 horas) en Soles Peruanos (<code>PEN</code>).
                 </p>
               </div>
-              <span className="text-[11px] font-semibold text-[#1B5E4A]">
+              <span className="text-[11px] font-semibold text-[#15523F]">
                 Desayuno e impuestos incluidos según hotel
               </span>
             </div>
 
+            {sortedRooms.length > 1 && coupleRoomsCount > 0 && familyRoomsCount > 0 && (
+              <div
+                role="group"
+                aria-label="Filtrar habitaciones por capacidad de huéspedes"
+                className="flex flex-wrap items-center gap-2"
+              >
+                {[
+                  { key: 'all' as const, label: `Todas (${sortedRooms.length})` },
+                  { key: '1-2' as const, label: `1–2 huéspedes (${coupleRoomsCount})` },
+                  { key: '3+' as const, label: `3+ huéspedes / Familiar (${familyRoomsCount})` },
+                ].map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    aria-pressed={roomCapacityFilter === opt.key}
+                    onClick={() => setRoomCapacityFilter(opt.key)}
+                    className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-colors cursor-pointer ${
+                      roomCapacityFilter === opt.key
+                        ? 'bg-[#12232E] border-[#12232E] text-[#FFFCF8]'
+                        : 'bg-[#FAF7F2] border-[#E5DDD0] hover:border-[#12232E]/45 text-[#12232E]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
             <div className="divide-y divide-[#E5DDD0]">
-              {sortedRooms.map((rt, idx) => {
+              {filteredRooms.map((rt) => {
+                const idx = sortedRooms.findIndex((item) => item.id === rt.id);
                 // Spec 007 RF-55 & RF-56: si un tipo de habitación NO tiene fotos, mostrarlo SIN imagen ni placeholder
                 const hasRoomPhotos = rt.images && rt.images.length > 0;
                 const primaryRoomPhoto = hasRoomPhotos
                   ? resolveMediaUrl(
                       rt.images.find((i) => i.isPrimary)?.url ?? rt.images[0]?.url,
                       'room',
-                      idx,
+                      idx >= 0 ? idx : 0,
                       rt.name
                     )
                   : null;
+                const isLowestInHotel = idx === 0 && sortedRooms.length > 1;
 
                 return (
                   <div
@@ -572,7 +618,14 @@ export const HotelDetailPage: React.FC = () => {
                       )}
 
                       <div>
-                        <h3 className="text-sm font-bold text-[#12232E]">{rt.name}</h3>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-sm font-bold text-[#12232E]">{rt.name}</h3>
+                          {isLowestInHotel && (
+                            <span className="px-2 py-0.5 rounded-full bg-[#E7F3EE] border border-[#B6DEC9] text-[10px] font-bold text-[#15523F]">
+                              Mejor tarifa
+                            </span>
+                          )}
+                        </div>
                         <p className="text-xs text-[#5C6B73] mt-1 inline-flex flex-wrap items-center gap-x-3 gap-y-1">
                           <span className="inline-flex items-center gap-1">
                             <Users className="w-3.5 h-3.5 text-[#B84A27]" />
@@ -688,6 +741,32 @@ export const HotelDetailPage: React.FC = () => {
             </div>
           </div>
         </aside>
+      </div>
+
+      {/* Barra fija inferior móvil para acción rápida de reserva compuesta */}
+      <div
+        role="region"
+        aria-label="Reserva rápida con este hotel en móvil"
+        className="no-print lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FFFCF8]/96 backdrop-blur-md border-t border-[#D8CCBA] px-4 py-2.5 shadow-[0_-12px_28px_-12px_rgba(18,35,46,0.2)]"
+      >
+        <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5C6B73] truncate">
+              Tarifa por noche (24h)
+            </span>
+            <strong className="font-editorial text-2xl font-semibold text-[#12232E] tabular-nums">
+              {lowestPrice ? formatPen(lowestPrice) : 'Consultar'}
+            </strong>
+          </div>
+
+          <Link
+            to={`/tours?destination=${encodeURIComponent(meta.destination === 'Perú' ? 'Ayacucho' : meta.destination)}`}
+            className="py-2.5 px-4 rounded-xl bg-[#B84A27] hover:bg-[#943618] text-white text-xs font-bold shadow-sm inline-flex items-center gap-1.5 shrink-0"
+          >
+            Elegir Tour + Hotel
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       </div>
     </div>
   );

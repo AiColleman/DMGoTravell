@@ -136,6 +136,7 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const lodgingSectionRef = useRef<HTMLElement | null>(null);
+  const bookingAsideRef = useRef<HTMLElement | null>(null);
 
   // Recuerda la preferencia de hotel y habitación del viajero al cambiar de fecha de salida
   const preferredHotelIdRef = useRef<string>('');
@@ -1142,8 +1143,10 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
 
         {/* ================= COLUMNA DERECHA: TARIFARIO FIJO, CENTRADO Y CON SELECCIÓN INTELIGENTE DE FECHA ================= */}
         <aside
+          ref={bookingAsideRef}
+          id="cotizador-viaje"
           aria-label="Tarifario y resumen de reserva"
-          className="lg:col-span-5 xl:col-span-4 lg:self-stretch"
+          className="lg:col-span-5 xl:col-span-4 lg:self-stretch scroll-mt-24"
         >
           <div className="lg:sticky lg:top-20 lg:min-h-[calc(100vh-5.5rem)] lg:flex lg:items-center lg:py-2">
             <div className="w-full hairline-card rounded-2xl border-[#D8CCBA] shadow-[0_20px_44px_-20px_rgba(18,35,46,0.2)] bg-[#FFFCF8] flex flex-col lg:max-h-[calc(100vh-6.25rem)] overflow-hidden">
@@ -1608,28 +1611,52 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
         </aside>
       </div>
 
-      {/* Barra Inferior Fija para Móviles y Pantallas Pequeñas (< lg) */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FFFCF8]/95 backdrop-blur-md border-t border-[#D8CCBA] px-4 py-3 shadow-2xl">
-        <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
-          <div>
-            <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5C6B73]">
+      {/* Barra Inferior Fija Inteligente para Móviles y Pantallas Pequeñas (< lg) */}
+      <div
+        role="region"
+        aria-label="Resumen rápido de reserva móvil"
+        className="no-print lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FFFCF8]/96 backdrop-blur-md border-t border-[#D8CCBA] px-3.5 sm:px-5 py-2.5 shadow-[0_-12px_28px_-12px_rgba(18,35,46,0.2)]"
+      >
+        <div className="max-w-2xl mx-auto flex items-center justify-between gap-2.5">
+          <div className="min-w-0">
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5C6B73] truncate">
               Total ({travelers} {travelers === 1 ? 'viajero' : 'viajeros'}
               {includeLodging ? ' + hotel' : ''})
             </span>
-            <strong className="font-editorial text-2xl font-semibold text-[#12232E] tabular-nums">
-              {formatPen(estimatedTotal)}
-            </strong>
+            <div className="flex items-baseline gap-2">
+              <strong className="font-editorial text-2xl font-semibold text-[#12232E] tabular-nums leading-tight">
+                {formatPen(estimatedTotal)}
+              </strong>
+              {selectedDeparture && (
+                <span className="hidden xs:inline text-[11px] font-medium text-[#15523F] truncate">
+                  · {formatLimaWeekdayDate(selectedDeparture.startDate)}
+                </span>
+              )}
+            </div>
           </div>
 
-          <button
-            type="button"
-            disabled={!selectedDeparture || bookableCount === 0 || submitting}
-            onClick={() => void handleCreateReservation()}
-            className="py-3 px-5 rounded-xl bg-[#B84A27] hover:bg-[#943618] disabled:opacity-50 text-white text-xs font-bold shadow-md inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            {submitting ? 'Reservando...' : 'Reservar ahora'}
-            <ArrowRight className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                bookingAsideRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }
+              className="py-2.5 px-3 rounded-xl border border-[#D2C4AE] bg-[#FAF7F2] hover:border-[#12232E] text-[#12232E] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Calendar className="w-3.5 h-3.5 text-[#B84A27]" />
+              Fechas
+            </button>
+
+            <button
+              type="button"
+              disabled={!selectedDeparture || bookableCount === 0 || submitting}
+              onClick={() => void handleCreateReservation()}
+              className="py-2.5 px-4 rounded-xl bg-[#B84A27] hover:bg-[#943618] disabled:opacity-50 text-white text-xs font-bold shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              {submitting ? 'Reservando...' : 'Reservar ahora'}
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       </div>
     </div>
