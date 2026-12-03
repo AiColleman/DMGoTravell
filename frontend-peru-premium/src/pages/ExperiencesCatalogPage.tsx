@@ -1,6 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { ArrowUpRight, Compass, Layers, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Compass,
+  Layers,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { catalogApi } from '../api/services';
 import { parseDecimal, toLimaDateIso } from '../lib/format';
 import {
@@ -11,6 +19,7 @@ import {
 } from '../lib/peruCatalog';
 import type { CatalogApiType, CatalogOfferDto } from '../types/api';
 import {
+  CatalogCardSkeleton,
   ExperienceCard,
   PaginationControls,
   SectionEyebrow,
@@ -153,15 +162,15 @@ const DecentralizedCatalogView: React.FC<{ catalogType: CatalogApiType }> = ({ c
   const syncUrlAndApply = (e?: React.FormEvent) => {
     e?.preventDefault();
     if (startDate && endDate && startDate > endDate) {
-      setFilterValidationError('El rango de fechas de salida está invertido (Spec 006).');
+      setFilterValidationError('La fecha inicial no puede ser posterior a la fecha final.');
       return;
     }
     if (priceMin && priceMax && Number(priceMin) > Number(priceMax)) {
-      setFilterValidationError('El precio mínimo no puede superar al precio máximo (Spec 006).');
+      setFilterValidationError('El precio mínimo no puede superar al precio máximo.');
       return;
     }
     if (durationMin && durationMax && Number(durationMin) > Number(durationMax)) {
-      setFilterValidationError('La duración mínima no puede superar a la duración máxima (Spec 006).');
+      setFilterValidationError('La duración mínima no puede superar a la duración máxima.');
       return;
     }
     setFilterValidationError(null);
@@ -209,6 +218,70 @@ const DecentralizedCatalogView: React.FC<{ catalogType: CatalogApiType }> = ({ c
     }
     return copy;
   }, [items, sortBy]);
+
+  const activeFilterChips: Array<{ key: string; label: string; clear: () => void }> = [];
+  if (destination.trim()) {
+    activeFilterChips.push({
+      key: 'dest',
+      label: `Destino: ${destination.trim()}`,
+      clear: () => {
+        setDestination('');
+        const next = new URLSearchParams(searchParams);
+        next.delete('destination');
+        setSearchParams(next);
+        setPage(1);
+        void loadCatalog(1, { destination: '' });
+      },
+    });
+  }
+  if (startDate || endDate) {
+    activeFilterChips.push({
+      key: 'dates',
+      label: `Fechas: ${startDate || '...'} → ${endDate || '...'}`,
+      clear: () => {
+        setStartDate('');
+        setEndDate('');
+        const next = new URLSearchParams(searchParams);
+        next.delete('startDate');
+        next.delete('endDate');
+        setSearchParams(next);
+        setPage(1);
+        void loadCatalog(1, { startDate: '', endDate: '' });
+      },
+    });
+  }
+  if (priceMin || priceMax) {
+    activeFilterChips.push({
+      key: 'price',
+      label: `Tarifa: S/ ${priceMin || '0'} – ${priceMax ? `S/ ${priceMax}` : 'sin tope'}`,
+      clear: () => {
+        setPriceMin('');
+        setPriceMax('');
+        const next = new URLSearchParams(searchParams);
+        next.delete('priceMin');
+        next.delete('priceMax');
+        setSearchParams(next);
+        setPage(1);
+        void loadCatalog(1, { priceMin: '', priceMax: '' });
+      },
+    });
+  }
+  if (durationMin || durationMax) {
+    activeFilterChips.push({
+      key: 'duration',
+      label: `Duración: ${durationMin || '1'}–${durationMax || '+'} días`,
+      clear: () => {
+        setDurationMin('');
+        setDurationMax('');
+        const next = new URLSearchParams(searchParams);
+        next.delete('durationMin');
+        next.delete('durationMax');
+        setSearchParams(next);
+        setPage(1);
+        void loadCatalog(1, { durationMin: '', durationMax: '' });
+      },
+    });
+  }
 
   const BadgeIcon = catalogType === 'packages' ? Layers : Compass;
 
@@ -276,10 +349,10 @@ const DecentralizedCatalogView: React.FC<{ catalogType: CatalogApiType }> = ({ c
         <button
           type="button"
           onClick={() => setFiltersOpenMobile((v) => !v)}
-          className="lg:hidden ml-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#E5DDD0] bg-[#FFFCF8] text-xs font-semibold text-[#12232E]"
+          className="lg:hidden ml-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#E5DDD0] bg-[#FFFCF8] text-xs font-semibold text-[#12232E] cursor-pointer"
         >
           <SlidersHorizontal className="w-3.5 h-3.5 text-[#B84A27]" />
-          Filtros
+          Filtros{activeFilterChips.length > 0 ? ` (${activeFilterChips.length})` : ''}
         </button>
       </div>
 
@@ -408,6 +481,30 @@ const DecentralizedCatalogView: React.FC<{ catalogType: CatalogApiType }> = ({ c
 
         {/* Grilla de Resultados */}
         <div className="lg:col-span-9 space-y-6">
+          {activeFilterChips.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-[#FFFCF8] border border-[#E5DDD0]">
+              <span className="text-[11px] font-semibold text-[#5C6B73] mr-1">Activos:</span>
+              {activeFilterChips.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  onClick={chip.clear}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F7EAE4] hover:bg-[#B84A27] text-[#943618] hover:text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                >
+                  {chip.label}
+                  <X className="w-3 h-3" />
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="ml-auto text-[11px] font-bold text-[#12232E] hover:text-[#B84A27] cursor-pointer"
+              >
+                Limpiar todo
+              </button>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#5C6B73]">
             <span>
               Mostrando <strong className="text-[#12232E]">{displayedItems.length}</strong> de{' '}
@@ -433,10 +530,7 @@ const DecentralizedCatalogView: React.FC<{ catalogType: CatalogApiType }> = ({ c
           {loading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {[1, 2, 3, 4].map((i) => (
-                <div
-                  key={i}
-                  className="h-96 rounded-2xl bg-[#F3EDE2] border border-[#E5DDD0] animate-pulse"
-                />
+                <CatalogCardSkeleton key={i} />
               ))}
             </div>
           ) : displayedItems.length === 0 ? (

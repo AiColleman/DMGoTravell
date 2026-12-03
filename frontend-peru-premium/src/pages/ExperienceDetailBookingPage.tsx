@@ -55,7 +55,11 @@ import type {
   LodgingProposalDto,
   ReservationDto,
 } from '../types/api';
-import { PeruPhoto, SectionEyebrow } from '../components/ui/EditorialPrimitives';
+import {
+  BookingStepIndicator,
+  PeruPhoto,
+  SectionEyebrow,
+} from '../components/ui/EditorialPrimitives';
 
 const MONTH_NAMES_ES = [
   'Enero',
@@ -625,6 +629,9 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-8 py-8 pb-28 lg:pb-14 space-y-8">
+      {/* Indicador de Progreso del Viajero */}
+      <BookingStepIndicator currentStep={1} />
+
       {/* Encabezado Editorial */}
       <div className="space-y-3">
         <Link
@@ -658,15 +665,44 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
 
       {/* Galería Editorial Interactiva */}
       <div className="space-y-3">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 h-[300px] sm:h-[420px] rounded-3xl overflow-hidden border border-[#E5DDD0]">
-          <div className={gallery.length > 1 ? 'lg:col-span-8 h-full' : 'lg:col-span-12 h-full'}>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 h-[300px] sm:h-[420px] rounded-3xl overflow-hidden border border-[#E5DDD0] shadow-xs">
+          <div
+            className={`${
+              gallery.length > 1 ? 'lg:col-span-8' : 'lg:col-span-12'
+            } h-full relative bg-[#12232E]`}
+          >
             <PeruPhoto
               src={gallery[activePhotoIdx]?.url}
               alt={offer.name}
               category={offer.type === 'package' ? 'package' : 'tour'}
               seedIndex={activePhotoIdx}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover transition-all duration-500"
             />
+            {gallery.length > 1 && (
+              <div className="absolute bottom-3.5 right-3.5 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#12232E]/80 backdrop-blur-md text-[11px] font-semibold text-[#FAF7F2] border border-white/15">
+                <button
+                  type="button"
+                  aria-label="Foto anterior"
+                  onClick={() =>
+                    setActivePhotoIdx((prev) => (prev - 1 + gallery.length) % gallery.length)
+                  }
+                  className="hover:text-[#C89B54] cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <span className="font-mono text-[10px]">
+                  {activePhotoIdx + 1} / {gallery.length}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Foto siguiente"
+                  onClick={() => setActivePhotoIdx((prev) => (prev + 1) % gallery.length)}
+                  className="hover:text-[#C89B54] cursor-pointer"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
           {gallery.length > 1 && (
             <div className="hidden lg:grid lg:col-span-4 grid-rows-2 gap-3 h-full">

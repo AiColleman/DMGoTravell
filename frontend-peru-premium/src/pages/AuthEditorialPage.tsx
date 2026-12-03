@@ -398,7 +398,7 @@ export const AuthEditorialPage: React.FC = () => {
               <div className="space-y-3">
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-[#12232E] mb-1">
-                    Token de un solo uso (Spec 005-C)
+                    Código de verificación de un solo uso
                   </label>
                   <input
                     type="text"

@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  ArrowUp,
   ArrowUpRight,
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageCircle,
   ShieldCheck,
   Sparkles,
   UserRound,
@@ -27,13 +29,51 @@ const NAV_ITEMS = [
 export const PublicEditorialLayout: React.FC = () => {
   const { user, isAuthenticated, isAdmin, isDemoSession, apiOnline, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 12);
+      setShowBackToTop(y > 460);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
 
   const handleLogout = async () => {
     await logout();
     setMobileOpen(false);
     navigate('/');
   };
+
+  // Ocultamos el asistente flotante en login/checkout y en vistas con CTA móvil fijo inferior
+  const hasStickyMobileBookingBar =
+    pathname.startsWith('/tours/') ||
+    pathname.startsWith('/paquetes/') ||
+    pathname.startsWith('/experiencias/');
+  const hideFloatingAssist = pathname.startsWith('/acceso') || pathname.startsWith('/checkout');
+  const whatsappClean = DMGO_AGENCY_CONTACT.phones[0].replace(/\s+/g, '');
+  const whatsappHref = `https://wa.me/51${whatsappClean}?text=${encodeURIComponent(
+    'Hola DM GO TRAVEL, me gustaría recibir asesoría para planificar mi viaje en Perú.'
+  )}`;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#12232E]">
@@ -85,7 +125,13 @@ export const PublicEditorialLayout: React.FC = () => {
       </div>
 
       {/* Header Editorial Sticky */}
-      <header className="sticky top-0 z-40 h-20 bg-[#FAF7F2]/92 backdrop-blur-md border-b border-[#E5DDD0]">
+      <header
+        className={`sticky top-0 z-40 h-20 backdrop-blur-md border-b transition-all duration-200 ${
+          scrolled
+            ? 'bg-[#FAF7F2]/96 border-[#D8CCBA] shadow-[0_10px_30px_-18px_rgba(18,35,46,0.18)]'
+            : 'bg-[#FAF7F2]/92 border-[#E5DDD0]'
+        }`}
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-8 h-full flex items-center justify-between gap-6">
           <Link to="/" aria-label="DMGOTRAVEL Inicio" onClick={() => setMobileOpen(false)}>
             <BrandLogo />
@@ -179,70 +225,118 @@ export const PublicEditorialLayout: React.FC = () => {
         </div>
 
         {mobileOpen && (
-          <nav
-            aria-label="Navegación móvil"
-            className="lg:hidden bg-[#FFFCF8] border-b border-[#E5DDD0] px-4 py-5 space-y-2 shadow-xl"
-          >
-            {NAV_ITEMS.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                onClick={() => setMobileOpen(false)}
-                className={({ isActive }) =>
-                  `block px-3 py-2.5 rounded-lg text-sm font-semibold ${
-                    isActive ? 'bg-[#F7EAE4] text-[#B84A27]' : 'text-[#12232E]'
-                  }`
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
-
-            <div className="pt-3 mt-3 border-t border-[#E5DDD0] flex flex-col gap-2">
-              {isAuthenticated && user ? (
-                <>
-                  <Link
-                    to="/cuenta"
-                    onClick={() => setMobileOpen(false)}
-                    className="px-3 py-2.5 rounded-lg bg-[#F3EDE2] text-sm font-semibold text-[#12232E]"
-                  >
-                    Mi Cuenta · {user.fullName}
-                  </Link>
-                  {isAdmin && (
-                    <Link
-                      to="/admin/reportes"
-                      onClick={() => setMobileOpen(false)}
-                      className="px-3 py-2.5 rounded-lg bg-[#12232E] text-sm font-semibold text-white"
-                    >
-                      Consola Administrativa
-                    </Link>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => void handleLogout()}
-                    className="px-3 py-2.5 rounded-lg border border-[#E5DDD0] text-left text-sm font-semibold text-[#B84A27]"
-                  >
-                    Cerrar sesión
-                  </button>
-                </>
-              ) : (
-                <Link
-                  to="/acceso"
+          <>
+            <div
+              aria-hidden="true"
+              onClick={() => setMobileOpen(false)}
+              className="lg:hidden fixed inset-x-0 top-20 bottom-0 bg-[#0B1720]/35 backdrop-blur-[2px] z-30"
+            />
+            <nav
+              aria-label="Navegación móvil"
+              className="lg:hidden relative z-40 bg-[#FFFCF8] border-b border-[#D8CCBA] px-4 py-5 space-y-2 shadow-2xl animate-fade-in"
+            >
+              {NAV_ITEMS.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
                   onClick={() => setMobileOpen(false)}
-                  className="px-3 py-2.5 rounded-lg bg-[#B84A27] text-center text-sm font-semibold text-white"
+                  className={({ isActive }) =>
+                    `block px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                      isActive ? 'bg-[#F7EAE4] text-[#B84A27]' : 'text-[#12232E] hover:bg-[#FAF7F2]'
+                    }`
+                  }
                 >
-                  Ingresar / Crear cuenta
-                </Link>
-              )}
-            </div>
-          </nav>
+                  {item.label}
+                </NavLink>
+              ))}
+
+              <div className="pt-3 mt-3 border-t border-[#E5DDD0] flex flex-col gap-2">
+                {isAuthenticated && user ? (
+                  <>
+                    <Link
+                      to="/cuenta"
+                      onClick={() => setMobileOpen(false)}
+                      className="px-3.5 py-2.5 rounded-xl bg-[#F3EDE2] text-sm font-semibold text-[#12232E]"
+                    >
+                      Mi Cuenta · {user.fullName}
+                    </Link>
+                    {isAdmin && (
+                      <Link
+                        to="/admin/reportes"
+                        onClick={() => setMobileOpen(false)}
+                        className="px-3.5 py-2.5 rounded-xl bg-[#12232E] text-sm font-semibold text-white"
+                      >
+                        Consola Administrativa
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void handleLogout()}
+                      className="px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] text-left text-sm font-semibold text-[#B84A27]"
+                    >
+                      Cerrar sesión
+                    </button>
+                  </>
+                ) : (
+                  <Link
+                    to="/acceso"
+                    onClick={() => setMobileOpen(false)}
+                    className="px-3.5 py-2.5 rounded-xl bg-[#B84A27] text-center text-sm font-semibold text-white"
+                  >
+                    Ingresar / Crear cuenta
+                  </Link>
+                )}
+
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-2.5 rounded-xl border border-[#B6DEC9] bg-[#E7F3EE] text-center text-xs font-bold text-[#15523F] inline-flex items-center justify-center gap-1.5"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  Atención WhatsApp · {DMGO_AGENCY_CONTACT.phones[0]}
+                </a>
+              </div>
+            </nav>
+          </>
         )}
       </header>
 
       <main id="contenido-principal" className="flex-1">
         <Outlet />
       </main>
+
+      {/* Asistente Flotante de Concierge WhatsApp + Volver Arriba */}
+      {!hideFloatingAssist && (
+        <div
+          className={`fixed bottom-5 left-5 z-30 flex items-center gap-2 ${
+            hasStickyMobileBookingBar ? 'hidden lg:flex' : 'flex'
+          }`}
+        >
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Consultar por WhatsApp con un asesor de DM GO TRAVEL"
+            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#12232E] hover:bg-[#1B5E4A] text-[#FAF7F2] text-xs font-semibold shadow-lg border border-white/15 transition-colors"
+          >
+            <MessageCircle className="w-4 h-4 text-[#8BE0B9]" />
+            <span className="hidden sm:inline">Asesoría en vivo</span>
+          </a>
+
+          {showBackToTop && (
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              aria-label="Volver arriba"
+              className="w-10 h-10 rounded-full bg-[#FFFCF8] hover:bg-[#B84A27] text-[#12232E] hover:text-white border border-[#D8CCBA] shadow-md flex items-center justify-center transition-colors cursor-pointer animate-fade-in"
+            >
+              <ArrowUp className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Footer Nocturno Andino */}
       <footer className="bg-[#12232E] text-[#FAF7F2] pt-16 pb-10 border-t border-white/10">

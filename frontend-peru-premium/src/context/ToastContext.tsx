@@ -1,5 +1,5 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
-import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { AlertCircle, Check, CheckCircle2, Copy, Info, X } from 'lucide-react';
 import { ProblemDetailsError } from '../api/httpClient';
 
 export type ToastKind = 'success' | 'error' | 'info';
@@ -22,18 +22,49 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const timersRef = useRef<Map<string, number>>(new Map());
 
-  const dismiss = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((item) => item.id !== id));
+  const clearTimer = useCallback((id: string) => {
+    const existing = timersRef.current.get(id);
+    if (existing !== undefined) {
+      window.clearTimeout(existing);
+      timersRef.current.delete(id);
+    }
+  }, []);
+
+  const dismiss = useCallback(
+    (id: string) => {
+      clearTimer(id);
+      setToasts((prev) => prev.filter((item) => item.id !== id));
+    },
+    [clearTimer]
+  );
+
+  const scheduleDismiss = useCallback(
+    (id: string, delayMs = 5500) => {
+      clearTimer(id);
+      const timer = window.setTimeout(() => dismiss(id), delayMs);
+      timersRef.current.set(id, timer);
+    },
+    [clearTimer, dismiss]
+  );
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers.clear();
+    };
   }, []);
 
   const pushToast = useCallback(
     (toast: Omit<ToastMessage, 'id'>) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       setToasts((prev) => [...prev.slice(-3), { ...toast, id }]);
-      window.setTimeout(() => dismiss(id), 5500);
+      scheduleDismiss(id, toast.kind === 'error' ? 7500 : 5200);
     },
-    [dismiss]
+    [scheduleDismiss]
   );
 
   const notifySuccess = useCallback(
@@ -75,23 +106,35 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [pushToast]
   );
 
+  const handleCopyTrace = async (id: string, traceId: string) => {
+    try {
+      await navigator.clipboard.writeText(traceId);
+      setCopiedId(id);
+      window.setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1800);
+    } catch {
+      // Ignora si el navegador restringe el portapapeles
+    }
+  };
+
   return (
     <ToastContext.Provider value={{ notifySuccess, notifyInfo, notifyError }}>
       {children}
       <div
         aria-live="polite"
-        className="fixed bottom-5 right-5 z-50 flex flex-col gap-3 w-[min(400px,calc(100vw-2rem))] pointer-events-none"
+        className="fixed bottom-5 right-5 z-50 flex flex-col gap-3 w-[min(410px,calc(100vw-2rem))] pointer-events-none"
       >
         {toasts.map((t) => (
           <div
             key={t.id}
             role={t.kind === 'error' ? 'alert' : 'status'}
-            className={`pointer-events-auto rounded-xl border p-4 shadow-xl backdrop-blur-md flex items-start gap-3 transition-all ${
+            onMouseEnter={() => clearTimer(t.id)}
+            onMouseLeave={() => scheduleDismiss(t.id, 3200)}
+            className={`animate-toast pointer-events-auto rounded-2xl border p-4 shadow-2xl backdrop-blur-md flex items-start gap-3 transition-all ${
               t.kind === 'error'
-                ? 'bg-[#FFF5F3] border-[#E8B4A6] text-[#6E1F0D]'
+                ? 'bg-[#FFF5F3]/98 border-[#E8B4A6] text-[#6E1F0D]'
                 : t.kind === 'success'
-                  ? 'bg-[#F3FAF7] border-[#B6DEC9] text-[#123F31]'
-                  : 'bg-[#FFFCF8] border-[#E5DDD0] text-[#12232E]'
+                  ? 'bg-[#F3FAF7]/98 border-[#B6DEC9] text-[#123F31]'
+                  : 'bg-[#FFFCF8]/98 border-[#E5DDD0] text-[#12232E]'
             }`}
           >
             {t.kind === 'error' ? (
@@ -106,7 +149,26 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               <p className="font-semibold text-xs leading-snug">{t.title}</p>
               {t.detail && <p className="text-xs opacity-85 mt-1 leading-relaxed">{t.detail}</p>}
               {t.traceId && t.traceId !== 'local' && (
-                <p className="font-mono text-[10px] opacity-60 mt-1">Trace: {t.traceId}</p>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <p className="font-mono text-[10px] opacity-65 truncate">ID: {t.traceId}</p>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyTrace(t.id, t.traceId!)}
+                    className="inline-flex items-center gap-1 text-[10px] font-semibold opacity-75 hover:opacity-100 cursor-pointer shrink-0"
+                  >
+                    {copiedId === t.id ? (
+                      <>
+                        <Check className="w-3 h-3" />
+                        Copiado
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3" />
+                        Copiar
+                      </>
+                    )}
+                  </button>
+                </div>
               )}
             </div>
 
@@ -114,7 +176,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               type="button"
               onClick={() => dismiss(t.id)}
               aria-label="Cerrar notificación"
-              className="opacity-60 hover:opacity-100 cursor-pointer p-0.5"
+              className="opacity-60 hover:opacity-100 cursor-pointer p-1 rounded-lg hover:bg-black/5 transition-colors"
             >
               <X className="w-4 h-4" />
             </button>

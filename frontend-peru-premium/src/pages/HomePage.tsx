@@ -66,6 +66,7 @@ export const HomePage: React.FC = () => {
   const navigate = useNavigate();
 
   const [sceneIdx, setSceneIdx] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
   const [searchSection, setSearchSection] = useState<'tours' | 'paquetes'>('tours');
   const [destination, setDestination] = useState('');
   const [startDate, setStartDate] = useState('');
@@ -104,6 +105,21 @@ export const HomePage: React.FC = () => {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (heroPaused) return;
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setSceneIdx((prev) => (prev + 1) % HERO_SCENES.length);
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, [heroPaused]);
 
   const currentScene = HERO_SCENES[sceneIdx]!;
 
@@ -192,7 +208,13 @@ export const HomePage: React.FC = () => {
 
           {/* Columna Fotográfica Interactiva */}
           <div className="lg:col-span-6">
-            <div className="relative rounded-3xl overflow-hidden border border-[#E5DDD0] shadow-2xl h-[420px] sm:h-[520px] bg-[#12232E]">
+            <div
+              onMouseEnter={() => setHeroPaused(true)}
+              onMouseLeave={() => setHeroPaused(false)}
+              onFocus={() => setHeroPaused(true)}
+              onBlur={() => setHeroPaused(false)}
+              className="relative rounded-3xl overflow-hidden border border-[#E5DDD0] shadow-2xl h-[420px] sm:h-[520px] bg-[#12232E] group"
+            >
               <PeruPhoto
                 src={currentScene.image}
                 alt={currentScene.title}
@@ -200,13 +222,25 @@ export const HomePage: React.FC = () => {
                 seedIndex={sceneIdx}
                 hintText={`${currentScene.id} ${currentScene.title}`}
                 loading="eager"
-                className="w-full h-full object-cover transition-all duration-700"
+                className="w-full h-full object-cover transition-all duration-700 group-hover:scale-[1.02]"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0B1720]/80 via-[#0B1720]/15 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0B1720]/85 via-[#0B1720]/20 to-transparent" />
 
-              <div className="absolute top-4 left-4 px-3 py-1.5 rounded-full bg-[#12232E]/80 backdrop-blur-md border border-white/15 text-[10px] font-semibold uppercase tracking-widest text-[#FAF7F2] inline-flex items-center gap-1.5">
-                <Sparkles className="w-3 h-3 text-[#C89B54]" />
-                Selección Curada 2026
+              <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
+                <div className="px-3 py-1.5 rounded-full bg-[#12232E]/80 backdrop-blur-md border border-white/15 text-[10px] font-semibold uppercase tracking-widest text-[#FAF7F2] inline-flex items-center gap-1.5">
+                  <Sparkles className="w-3 h-3 text-[#C89B54]" />
+                  Selección Curada 2026
+                </div>
+
+                <Link
+                  to={`/tours?destination=${encodeURIComponent(
+                    currentScene.id.charAt(0).toUpperCase() + currentScene.id.slice(1)
+                  )}`}
+                  className="px-3 py-1.5 rounded-full bg-[#FFFCF8]/92 hover:bg-white text-[#12232E] text-[11px] font-bold inline-flex items-center gap-1 shadow-xs transition-colors"
+                >
+                  Ver rutas en {currentScene.id.charAt(0).toUpperCase() + currentScene.id.slice(1)}
+                  <ArrowUpRight className="w-3.5 h-3.5 text-[#B84A27]" />
+                </Link>
               </div>
 
               <div className="absolute bottom-5 left-5 right-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -257,7 +291,7 @@ export const HomePage: React.FC = () => {
                 aria-label="Sección turística"
                 value={searchSection}
                 onChange={(e) => setSearchSection(e.target.value as 'tours' | 'paquetes')}
-                className="w-full px-3.5 py-3 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs font-semibold text-[#12232E]"
+                className="w-full h-11 px-3.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs font-semibold text-[#12232E]"
               >
                 <option value="tours">Tours Turísticos</option>
                 <option value="paquetes">Paquetes Turísticos</option>
@@ -269,12 +303,12 @@ export const HomePage: React.FC = () => {
                 1. Destino en Perú
               </label>
               <div className="relative">
-                <MapPin className="w-4 h-4 text-[#B84A27] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <MapPin className="w-4 h-4 text-[#B84A27] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <select
                   aria-label="Destino"
                   value={destination}
                   onChange={(e) => setDestination(e.target.value)}
-                  className="w-full pl-10 pr-3 py-3 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs font-semibold text-[#12232E]"
+                  className="w-full h-11 pl-10 pr-3 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs font-semibold text-[#12232E]"
                 >
                   <option value="">Todos los destinos (Cusco, Ayacucho...)</option>
                   <option value="Cusco">Cusco &amp; Valle Sagrado</option>
@@ -290,14 +324,14 @@ export const HomePage: React.FC = () => {
                 2. Salida desde
               </label>
               <div className="relative">
-                <Calendar className="w-4 h-4 text-[#B84A27] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Calendar className="w-4 h-4 text-[#B84A27] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="date"
                   aria-label="Fecha desde"
                   min={todayLimaIso()}
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs font-semibold text-[#12232E]"
+                  className="w-full h-11 pl-10 pr-3 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs font-semibold text-[#12232E]"
                 />
               </div>
             </div>
@@ -310,7 +344,7 @@ export const HomePage: React.FC = () => {
                 aria-label="Duración máxima"
                 value={maxDuration}
                 onChange={(e) => setMaxDuration(e.target.value)}
-                className="w-full px-3.5 py-3 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs font-semibold text-[#12232E]"
+                className="w-full h-11 px-3.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs font-semibold text-[#12232E]"
               >
                 <option value="">Cualquier duración</option>
                 <option value="1">Full Day (1 día)</option>
@@ -330,20 +364,39 @@ export const HomePage: React.FC = () => {
                 placeholder="S/ 800"
                 value={priceMax}
                 onChange={(e) => setPriceMax(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs font-semibold text-[#12232E]"
+                className="w-full h-11 px-3 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] text-xs font-semibold text-[#12232E]"
               />
             </div>
 
             <div className="lg:col-span-2">
               <button
                 type="submit"
-                className="w-full py-3 px-5 rounded-xl bg-[#12232E] hover:bg-[#B84A27] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full h-11 px-5 rounded-xl bg-[#12232E] hover:bg-[#B84A27] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
               >
                 <Search className="w-4 h-4" />
                 Buscar rutas
               </button>
             </div>
           </form>
+
+          {/* Sugerencias rápidas de inspiración */}
+          <div className="mt-4 pt-3.5 border-t border-[#EFE8DC] flex flex-wrap items-center gap-2 text-[11px]">
+            <span className="font-semibold text-[#5C6B73]">Búsquedas frecuentes:</span>
+            {[
+              { label: 'Aguas Turquesas (Ayacucho)', to: '/tours?destination=Ayacucho' },
+              { label: 'Machu Picchu & Valle Sagrado', to: '/paquetes?destination=Cusco' },
+              { label: 'Valle del Colca', to: '/tours?destination=Arequipa' },
+              { label: 'Rutas Full Day', to: '/tours?durationMax=1' },
+            ].map((chip) => (
+              <Link
+                key={chip.label}
+                to={chip.to}
+                className="px-2.5 py-1 rounded-full bg-[#FAF7F2] hover:bg-[#F7EAE4] border border-[#E5DDD0] hover:border-[#B84A27]/40 text-[#12232E] hover:text-[#B84A27] font-medium transition-colors"
+              >
+                {chip.label}
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -479,12 +532,12 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* ================= UNA SOLA INTENCIÓN DE VIAJE (FLUJO ARQUITECTÓNICO) ================= */}
+      {/* ================= UNA SOLA INTENCIÓN DE VIAJE ================= */}
       <section className="max-w-7xl mx-auto px-4 sm:px-8 py-16 sm:py-20 space-y-10">
         <div className="max-w-2xl space-y-2">
-          <SectionEyebrow>Reserva Compuesta sin fricción</SectionEyebrow>
+          <SectionEyebrow>Experiencia de reserva sin fricción</SectionEyebrow>
           <h2 className="font-editorial text-3xl sm:text-5xl font-medium text-[#12232E]">
-            Del destino a la confirmación, en una sola transacción
+            Del destino a la confirmación, en una sola reserva
           </h2>
         </div>
 
@@ -494,19 +547,19 @@ export const HomePage: React.FC = () => {
               num: '01',
               icon: Compass,
               title: 'Elige salida y viajeros',
-              desc: 'Selecciona fecha programada en horario de Lima y verifica aforo disponible en tiempo real.',
+              desc: 'Selecciona tu fecha programada en horario de Lima y verifica cupos reales al instante.',
             },
             {
               num: '02',
               icon: Hotel,
               title: 'Suma hotel aliado opcional',
-              desc: 'Vincula una habitación compatible validada por períodos de 24 horas en la misma orden.',
+              desc: 'Agrega una habitación compatible cerca de la Plaza Mayor en la misma solicitud de viaje.',
             },
             {
               num: '03',
               icon: Layers,
-              title: 'Snapshot oficial y pago Culqi',
-              desc: 'El servidor congela los precios en Soles (PEN) por 15 minutos mientras pagas con tarjeta o Yape.',
+              title: 'Tarifa congelada y pago Culqi',
+              desc: 'Garantizamos tu precio en Soles (PEN) durante 15 minutos mientras pagas con tarjeta o Yape.',
             },
           ].map(({ num, icon: Icon, title, desc }) => (
             <article key={num} className="py-8 md:px-8 first:md:pl-0 last:md:pr-0 relative">
@@ -587,7 +640,7 @@ export const HomePage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-10">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-2">
-              <SectionEyebrow light>Seguridad en Ruta · Spec 013</SectionEyebrow>
+              <SectionEyebrow light>Seguridad en Ruta · Flota Certificada</SectionEyebrow>
               <h2 className="font-editorial text-3xl sm:text-5xl font-medium text-[#FAF7F2]">
                 Flota turística propia y certificada
               </h2>

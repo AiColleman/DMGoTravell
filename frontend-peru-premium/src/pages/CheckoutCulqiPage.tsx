@@ -29,7 +29,12 @@ import {
 } from '../lib/format';
 import { PERU_ASSETS } from '../lib/peruCatalog';
 import type { PaymentAttemptDto, PaymentMethodType, ReservationDto } from '../types/api';
-import { CountdownPill, PeruPhoto, StatusPill } from '../components/ui/EditorialPrimitives';
+import {
+  BookingStepIndicator,
+  CountdownPill,
+  PeruPhoto,
+  StatusPill,
+} from '../components/ui/EditorialPrimitives';
 
 export const CheckoutCulqiPage: React.FC = () => {
   const { reservationId } = useParams<{ reservationId: string }>();
@@ -240,6 +245,8 @@ export const CheckoutCulqiPage: React.FC = () => {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-8 py-10 space-y-8">
+      <BookingStepIndicator currentStep={isConfirmed ? 3 : 2} />
+
       <div className="pb-6 border-b border-[#E5DDD0] flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1.5">
           <Link
@@ -268,7 +275,7 @@ export const CheckoutCulqiPage: React.FC = () => {
         <div className="rounded-2xl bg-[#FBF4E4] border border-[#E8D2A0] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <p className="text-xs font-bold uppercase tracking-wider text-[#7A4E0D]">
-              Cupos bloqueados transaccionalmente a tu favor
+              Tus cupos y tarifas están garantizados temporalmente
             </p>
             <p className="text-xs text-[#6B4A14] leading-relaxed max-w-2xl">
               Cuentas con <strong>15 minutos</strong> para iniciar el pago (hasta{' '}
@@ -325,7 +332,7 @@ export const CheckoutCulqiPage: React.FC = () => {
             <div className="rounded-2xl bg-[#FBECE9] border border-[#EABCB3] p-5 space-y-2">
               <h3 className="text-xs font-bold text-[#8E2B17] flex items-center gap-1.5">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
-                Ventana inicial de 15 minutos concluida — En tolerancia de validación (Spec 001 · RF-60, RF-87)
+                Ventana inicial de 15 minutos concluida — En tolerancia de validación bancaria
               </h3>
               <p className="text-xs text-[#8E2B17]">
                 No se admiten nuevos intentos de pago durante los 5 minutos de tolerancia (hasta{' '}
@@ -341,7 +348,7 @@ export const CheckoutCulqiPage: React.FC = () => {
                 <AlertTriangle className="w-5 h-5 text-[#855814] shrink-0 mt-0.5" />
                 <div>
                   <h3 className="text-xs font-bold text-[#7A4E0D]">
-                    Pago en verificación (Spec 001 · RF-66, RF-67, RF-75)
+                    Pago en verificación bancaria con Culqi
                   </h3>
                   <p className="text-xs text-[#6B4A14] mt-1">
                     Se bloquean nuevos intentos y cancelaciones voluntarias para evitar cobros
@@ -477,7 +484,7 @@ export const CheckoutCulqiPage: React.FC = () => {
                     {processing
                       ? 'Tokenizando y validando con Culqi...'
                       : inToleranceWindow
-                        ? 'Ventana de 15 min vencida (RF-87)'
+                        ? 'Plazo de 15 min vencido'
                         : `Tokenizar y Pagar ${formatPen(reservation.total)} PEN`}
                   </button>
 

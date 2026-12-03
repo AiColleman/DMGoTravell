@@ -289,8 +289,8 @@ export const HotelDetailPage: React.FC = () => {
         </div>
         <h1 className="font-editorial text-4xl text-[#12232E]">Hotel no disponible</h1>
         <p className="text-xs sm:text-sm text-[#5C6B73] max-w-md mx-auto leading-relaxed">
-          La propiedad solicitada no existe, se encuentra desactivada temporalmente o no está
-          habilitada para consulta pública conforme a la especificación del sistema (Spec 007 · RF-11).
+          La propiedad solicitada no se encuentra activa en este momento o el enlace ha cambiado.
+          Explora nuestras casonas y hoteles aliados disponibles en Ayacucho.
         </p>
         <Link
           to="/hoteles"
@@ -691,14 +691,14 @@ export const MobilityFleetPage: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-8 py-12 space-y-10">
       <div className="pb-8 border-b border-[#E5DDD0] space-y-3">
-        <SectionEyebrow>Movilidad Turística Informativa · Spec 013</SectionEyebrow>
+        <SectionEyebrow>Movilidad Turística Oficial · DM GO TRAVEL</SectionEyebrow>
         <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#12232E]">
           Flota certificada para rutas altoandinas y costeras
         </h1>
         <p className="text-xs sm:text-sm text-[#5C6B73] max-w-3xl leading-relaxed">
-          Conoce el equipamiento técnico y la capacidad de las unidades con las que operamos
-          nuestros circuitos. Conforme a la especificación oficial del sistema, este módulo es
-          estrictamente informativo y no comercializa alquiler de vehículos por separado.
+          Conoce el equipamiento y la capacidad de las unidades con las que operamos nuestros tours
+          y paquetes turísticos. Esta sección es de carácter informativo sobre los vehículos
+          incluidos en tus recorridos (no comercializamos alquiler vehicular por separado).
         </p>
       </div>
 

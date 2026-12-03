@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowUpRight,
+  Check,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -216,19 +217,105 @@ export const CountdownPill: React.FC<{ deadlineIso: string }> = ({ deadlineIso }
   const mins = String(Math.floor(remainingSec / 60)).padStart(2, '0');
   const secs = String(remainingSec % 60).padStart(2, '0');
   const expired = remainingSec <= 0;
+  const urgent = !expired && remainingSec <= 180;
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-mono text-xs font-semibold ${expired
-        ? 'bg-[#FBECE9] border-[#EABCB3] text-[#8E2B17]'
-        : 'bg-[#FBF4E4] border-[#E8D2A0] text-[#7A4E0D]'
-        }`}
+      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-mono text-xs font-semibold tabular-nums ${
+        expired
+          ? 'bg-[#FBECE9] border-[#EABCB3] text-[#8E2B17]'
+          : urgent
+            ? 'bg-[#FBECE9] border-[#E8B4A6] text-[#8E2B17]'
+            : 'bg-[#FBF4E4] border-[#E8D2A0] text-[#7A4E0D]'
+      }`}
     >
-      <Timer className="w-3.5 h-3.5" />
+      <Timer className={`w-3.5 h-3.5 ${urgent ? 'animate-pulse' : ''}`} />
       {expired ? 'Plazo vencido' : `${mins}:${secs} restantes`}
     </span>
   );
 };
+
+export const BookingStepIndicator: React.FC<{ currentStep: 1 | 2 | 3 }> = ({ currentStep }) => {
+  const steps: Array<{ step: 1 | 2 | 3; label: string; subtitle: string }> = [
+    { step: 1, label: '1. Configura tu viaje', subtitle: 'Fecha, viajeros y hotel opcional' },
+    { step: 2, label: '2. Pago seguro en Soles', subtitle: 'Tarjeta o Yape vía Culqi' },
+    { step: 3, label: '3. Confirmación inmediata', subtitle: 'Comprobante oficial en tu correo' },
+  ];
+
+  return (
+    <nav
+      aria-label="Progreso de reserva"
+      className="rounded-2xl border border-[#E5DDD0] bg-[#FFFCF8] px-4 py-3 sm:px-6 sm:py-3.5 shadow-2xs"
+    >
+      <ol className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
+        {steps.map((item) => {
+          const isCompleted = item.step < currentStep;
+          const isCurrent = item.step === currentStep;
+          return (
+            <li
+              key={item.step}
+              aria-current={isCurrent ? 'step' : undefined}
+              className="flex items-center gap-3"
+            >
+              <span
+                className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 transition-colors ${
+                  isCompleted
+                    ? 'bg-[#1B5E4A] text-white'
+                    : isCurrent
+                      ? 'bg-[#B84A27] text-white ring-4 ring-[#F7EAE4]'
+                      : 'bg-[#F3EDE2] text-[#5C6B73]'
+                }`}
+              >
+                {isCompleted ? <Check className="w-3.5 h-3.5" /> : item.step}
+              </span>
+              <div className="min-w-0">
+                <p
+                  className={`text-xs font-bold truncate ${
+                    isCurrent
+                      ? 'text-[#12232E]'
+                      : isCompleted
+                        ? 'text-[#15523F]'
+                        : 'text-[#5C6B73]'
+                  }`}
+                >
+                  {item.label}
+                </p>
+                <p className="text-[11px] text-[#5C6B73] truncate hidden md:block">
+                  {item.subtitle}
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+};
+
+export const CatalogCardSkeleton: React.FC = () => (
+  <div
+    aria-hidden="true"
+    className="hairline-card rounded-2xl overflow-hidden flex flex-col h-full animate-pulse"
+  >
+    <div className="h-60 bg-[#EFE8DC]" />
+    <div className="p-6 space-y-3.5 flex-1 flex flex-col">
+      <div className="flex items-center justify-between">
+        <div className="h-3 w-24 rounded-full bg-[#E5DDD0]" />
+        <div className="h-3 w-20 rounded-full bg-[#E5DDD0]" />
+      </div>
+      <div className="h-6 w-4/5 rounded-lg bg-[#E5DDD0]" />
+      <div className="h-3.5 w-full rounded bg-[#EFE8DC]" />
+      <div className="h-3.5 w-2/3 rounded bg-[#EFE8DC] flex-1" />
+      <div className="pt-4 border-t border-[#E5DDD0] flex items-end justify-between">
+        <div className="space-y-1.5">
+          <div className="h-2.5 w-28 rounded bg-[#EFE8DC]" />
+          <div className="h-7 w-24 rounded-lg bg-[#E5DDD0]" />
+        </div>
+        <div className="w-10 h-10 rounded-full bg-[#EFE8DC]" />
+      </div>
+    </div>
+  </div>
+);
 
 export const PaginationControls: React.FC<{
   page: number;
@@ -295,8 +382,13 @@ export const ExperienceCard: React.FC<{
       : baseHref;
   const destination = offer.destinationHint || inferDestination(`${offer.name} ${offer.description}`);
   const primaryImg = offer.images.find((i) => i.isPrimary)?.url ?? offer.images[0]?.url;
-  const hasDiscount =
-    offer.originalPriceHint && parseDecimal(offer.originalPriceHint) > parseDecimal(offer.price);
+  const originalNumeric = offer.originalPriceHint ? parseDecimal(offer.originalPriceHint) : 0;
+  const currentNumeric = parseDecimal(offer.price);
+  const hasDiscount = Boolean(offer.originalPriceHint && originalNumeric > currentNumeric);
+  const discountPct =
+    hasDiscount && originalNumeric > 0
+      ? Math.round(((originalNumeric - currentNumeric) / originalNumeric) * 100)
+      : 0;
 
   return (
     <article className="hairline-card hairline-card-hover rounded-2xl overflow-hidden flex flex-col h-full group">
@@ -322,6 +414,11 @@ export const ExperienceCard: React.FC<{
             <span className="px-2.5 py-1 rounded-full bg-[#B84A27] text-white text-[10px] font-bold uppercase tracking-wider shadow-sm inline-flex items-center gap-1">
               <Sparkles className="w-2.5 h-2.5" />
               {offer.badgeHint}
+            </span>
+          )}
+          {discountPct >= 5 && (
+            <span className="px-2.5 py-1 rounded-full bg-[#15523F] text-white text-[10px] font-bold uppercase tracking-wider shadow-sm">
+              -{discountPct}% hoy
             </span>
           )}
         </div>
