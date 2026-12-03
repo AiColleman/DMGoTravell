@@ -121,7 +121,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       {children}
       <div
         aria-live="polite"
-        className="fixed bottom-5 right-5 z-50 flex flex-col gap-3 w-[min(410px,calc(100vw-2rem))] pointer-events-none"
+        className="fixed bottom-20 right-5 z-50 flex flex-col gap-3 w-[min(410px,calc(100vw-2rem))] pointer-events-none"
       >
         {toasts.map((t) => (
           <div

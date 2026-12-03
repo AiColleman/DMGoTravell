@@ -57,7 +57,9 @@ import type {
 } from '../types/api';
 import {
   BookingStepIndicator,
+  LightboxExpandBadge,
   PeruPhoto,
+  PhotoLightboxModal,
   SectionEyebrow,
 } from '../components/ui/EditorialPrimitives';
 
@@ -178,6 +180,7 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
   const [selectedRoomTypeId, setSelectedRoomTypeId] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [lodgingUnavailableMsg, setLodgingUnavailableMsg] = useState<string | null>(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -671,13 +674,26 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
               gallery.length > 1 ? 'lg:col-span-8' : 'lg:col-span-12'
             } h-full relative bg-[#12232E]`}
           >
-            <PeruPhoto
-              src={gallery[activePhotoIdx]?.url}
-              alt={offer.name}
-              category={offer.type === 'package' ? 'package' : 'tour'}
-              seedIndex={activePhotoIdx}
-              className="w-full h-full object-cover transition-all duration-500"
-            />
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(true)}
+              aria-label={`Ampliar fotografía de ${offer.name}`}
+              className="w-full h-full block cursor-zoom-in"
+            >
+              <PeruPhoto
+                src={gallery[activePhotoIdx]?.url}
+                alt={offer.name}
+                category={offer.type === 'package' ? 'package' : 'tour'}
+                seedIndex={activePhotoIdx}
+                className="w-full h-full object-cover transition-all duration-500"
+              />
+            </button>
+            <div className="absolute top-3.5 left-3.5">
+              <LightboxExpandBadge
+                onClick={() => setLightboxOpen(true)}
+                total={gallery.length}
+              />
+            </div>
             {gallery.length > 1 && (
               <div className="absolute bottom-3.5 right-3.5 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#12232E]/80 backdrop-blur-md text-[11px] font-semibold text-[#FAF7F2] border border-white/15">
                 <button
@@ -731,12 +747,42 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 xl:gap-10 items-start">
         {/* ================= COLUMNA IZQUIERDA EDITORIAL ================= */}
         <div className="lg:col-span-7 xl:col-span-8 space-y-7">
-          <section className="hairline-card rounded-2xl p-6 sm:p-7 space-y-3.5">
-            <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-[#12232E]">
-              Sobre la experiencia
-            </h2>
-            <p className="text-sm text-[#5C6B73] leading-relaxed">{offer.description}</p>
+          <section className="hairline-card rounded-2xl p-6 sm:p-7 space-y-5">
+            <div className="space-y-2.5">
+              <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-[#12232E]">
+                Sobre la experiencia
+              </h2>
+              <p className="text-sm text-[#5C6B73] leading-relaxed">{offer.description}</p>
+            </div>
+
+            <div className="pt-4 border-t border-[#E5DDD0] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              {[
+                'Guía oficial certificado en español',
+                'Movilidad turística propia durante el recorrido',
+                'Asistencia permanente vía WhatsApp en ruta',
+                'Tarifa oficial congelada en Soles (PEN) sin recargos',
+              ].map((perk) => (
+                <div
+                  key={perk}
+                  className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#FAF7F2] border border-[#EFE8DC] text-[#12232E] font-medium"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-[#1B5E4A] shrink-0" />
+                  <span>{perk}</span>
+                </div>
+              ))}
+            </div>
           </section>
+
+          <PhotoLightboxModal
+            open={lightboxOpen}
+            title={offer.name}
+            images={gallery}
+            activeIndex={activePhotoIdx}
+            category={offer.type === 'package' ? 'package' : 'tour'}
+            hintText={`${destination} ${offer.name}`}
+            onSelectIndex={setActivePhotoIdx}
+            onClose={() => setLightboxOpen(false)}
+          />
 
           {/* Línea de Tiempo de Itinerario */}
           <section className="hairline-card rounded-2xl p-6 sm:p-7 space-y-5">

@@ -7,11 +7,15 @@ import {
   ChevronRight,
   Clock,
   Compass,
+  Heart,
   MapPin,
+  Maximize2,
   Mountain,
   Sparkles,
   Timer,
+  X,
 } from 'lucide-react';
+import { useFavorites, type SavedTravelItem } from '../../context/FavoritesContext';
 import { formatPen, parseDecimal } from '../../lib/format';
 import {
   EDITORIAL_SVG_PLACEHOLDER,
@@ -375,6 +379,7 @@ export const ExperienceCard: React.FC<{
   seedIndex?: number;
   preferredStartDate?: string;
 }> = ({ offer, seedIndex = 0, preferredStartDate }) => {
+  const { isSaved, toggleSaved } = useFavorites();
   const baseHref = offer.type === 'package' ? `/paquetes/${offer.id}` : `/tours/${offer.id}`;
   const detailHref =
     preferredStartDate && /^\d{4}-\d{2}-\d{2}$/.test(preferredStartDate)
@@ -389,45 +394,68 @@ export const ExperienceCard: React.FC<{
     hasDiscount && originalNumeric > 0
       ? Math.round(((originalNumeric - currentNumeric) / originalNumeric) * 100)
       : 0;
+  const saved = isSaved(offer.id);
+  const savedPayload: SavedTravelItem = {
+    id: offer.id,
+    kind: offer.type === 'package' ? 'package' : 'tour',
+    title: offer.name,
+    subtitle: `${destination} · ${offer.durationDays === 1 ? 'Full Day' : `${offer.durationDays} días`}`,
+    priceLabel: formatPen(offer.price),
+    href: baseHref,
+    imageUrl: primaryImg,
+  };
 
   return (
     <article className="hairline-card hairline-card-hover rounded-2xl overflow-hidden flex flex-col h-full group">
-      <Link
-        to={detailHref}
-        className="relative block h-60 overflow-hidden bg-[#F3EDE2]"
-      >
-        <PeruPhoto
-          src={primaryImg}
-          alt={offer.name}
-          category={offer.type === 'package' ? 'package' : 'tour'}
-          seedIndex={seedIndex}
-          hintText={`${offer.destinationHint ?? ''} ${offer.name} ${offer.description}`}
-          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0B1720]/55 via-transparent to-transparent" />
+      <div className="relative h-60 overflow-hidden bg-[#F3EDE2]">
+        <Link to={detailHref} className="block w-full h-full">
+          <PeruPhoto
+            src={primaryImg}
+            alt={offer.name}
+            category={offer.type === 'package' ? 'package' : 'tour'}
+            seedIndex={seedIndex}
+            hintText={`${offer.destinationHint ?? ''} ${offer.name} ${offer.description}`}
+            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0B1720]/60 via-transparent to-transparent" />
 
-        <div className="absolute top-3.5 left-3.5 flex flex-wrap gap-1.5">
-          <span className="px-2.5 py-1 rounded-full bg-[#FFFCF8]/95 text-[#12232E] text-[10px] font-bold uppercase tracking-wider shadow-sm">
-            {offer.type === 'package' ? 'Paquete Turístico' : 'Tour Turístico'}
+          <div className="absolute top-3.5 left-3.5 right-14 flex flex-wrap gap-1.5">
+            <span className="px-2.5 py-1 rounded-full bg-[#FFFCF8]/95 text-[#12232E] text-[10px] font-bold uppercase tracking-wider shadow-sm">
+              {offer.type === 'package' ? 'Paquete Turístico' : 'Tour Turístico'}
+            </span>
+            {offer.badgeHint && (
+              <span className="px-2.5 py-1 rounded-full bg-[#B84A27] text-white text-[10px] font-bold uppercase tracking-wider shadow-sm inline-flex items-center gap-1">
+                <Sparkles className="w-2.5 h-2.5" />
+                {offer.badgeHint}
+              </span>
+            )}
+            {discountPct >= 5 && (
+              <span className="px-2.5 py-1 rounded-full bg-[#15523F] text-white text-[10px] font-bold uppercase tracking-wider shadow-sm">
+                -{discountPct}% hoy
+              </span>
+            )}
+          </div>
+
+          <span className="absolute bottom-3 left-3.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#FAF7F2] drop-shadow">
+            <MapPin className="w-3.5 h-3.5 text-[#C89B54]" />
+            {destination}, Perú
           </span>
-          {offer.badgeHint && (
-            <span className="px-2.5 py-1 rounded-full bg-[#B84A27] text-white text-[10px] font-bold uppercase tracking-wider shadow-sm inline-flex items-center gap-1">
-              <Sparkles className="w-2.5 h-2.5" />
-              {offer.badgeHint}
-            </span>
-          )}
-          {discountPct >= 5 && (
-            <span className="px-2.5 py-1 rounded-full bg-[#15523F] text-white text-[10px] font-bold uppercase tracking-wider shadow-sm">
-              -{discountPct}% hoy
-            </span>
-          )}
-        </div>
+        </Link>
 
-        <span className="absolute bottom-3 left-3.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#FAF7F2] drop-shadow">
-          <MapPin className="w-3.5 h-3.5 text-[#C89B54]" />
-          {destination}, Perú
-        </span>
-      </Link>
+        <button
+          type="button"
+          onClick={() => toggleSaved(savedPayload)}
+          aria-label={saved ? `Quitar ${offer.name} de guardados` : `Guardar ${offer.name}`}
+          aria-pressed={saved}
+          className={`absolute top-3.5 right-3.5 z-10 w-9 h-9 rounded-full border flex items-center justify-center shadow-sm transition-all cursor-pointer ${
+            saved
+              ? 'bg-[#B84A27] border-[#B84A27] text-white'
+              : 'bg-[#FFFCF8]/95 border-[#E5DDD0] text-[#12232E] hover:border-[#B84A27] hover:text-[#B84A27]'
+          }`}
+        >
+          <Heart className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} />
+        </button>
+      </div>
 
       <div className="p-6 flex flex-col flex-1">
         <div className="flex items-center justify-between gap-2 text-[11px] text-[#5C6B73] mb-2.5">
@@ -485,49 +513,77 @@ export const HotelEditorialCard: React.FC<{
   hotel: HotelPublicItemDto;
   seedIndex?: number;
 }> = ({ hotel, seedIndex = 0 }) => {
+  const { isSaved, toggleSaved } = useFavorites();
   const meta = extractHotelEditorialMeta(hotel);
   const primaryImg = hotel.images.find((i) => i.isPrimary)?.url ?? hotel.images[0]?.url;
   const visibleServices = hotel.services.slice(0, 4);
   const remainingServices = Math.max(0, hotel.services.length - visibleServices.length);
+  const saved = isSaved(hotel.id);
 
   return (
     <article className="hairline-card hairline-card-hover rounded-2xl overflow-hidden flex flex-col h-full group">
-      <Link to={`/hoteles/${hotel.id}`} className="relative block h-56 overflow-hidden bg-[#F3EDE2]">
-        <PeruPhoto
-          src={primaryImg}
-          alt={hotel.name}
-          category="hotel"
-          seedIndex={seedIndex}
-          hintText={`${meta.destination} ${hotel.name}`}
-          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0B1720]/75 via-[#0B1720]/15 to-transparent" />
+      <div className="relative h-56 overflow-hidden bg-[#F3EDE2]">
+        <Link to={`/hoteles/${hotel.id}`} className="block w-full h-full">
+          <PeruPhoto
+            src={primaryImg}
+            alt={hotel.name}
+            category="hotel"
+            seedIndex={seedIndex}
+            hintText={`${meta.destination} ${hotel.name}`}
+            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0B1720]/75 via-[#0B1720]/15 to-transparent" />
 
-        <div className="absolute top-3.5 left-3.5 right-3.5 flex flex-wrap items-center justify-between gap-1.5">
-          {hotel.hasAvailability ? (
-            <span className="px-2.5 py-1 rounded-full bg-[#E7F3EE]/95 text-[#15523F] text-[10px] font-bold uppercase tracking-wider shadow-xs">
-              Disponible
+          <div className="absolute top-3.5 left-3.5 right-14 flex flex-wrap items-center gap-1.5">
+            {hotel.hasAvailability ? (
+              <span className="px-2.5 py-1 rounded-full bg-[#E7F3EE]/95 text-[#15523F] text-[10px] font-bold uppercase tracking-wider shadow-xs">
+                Disponible
+              </span>
+            ) : (
+              <span className="px-2.5 py-1 rounded-full bg-[#FBECE9]/95 text-[#8E2B17] text-[10px] font-bold uppercase tracking-wider shadow-xs">
+                Sin disponibilidad
+              </span>
+            )}
+
+            <span className="px-2.5 py-1 rounded-full bg-[#12232E]/88 backdrop-blur-xs text-[#F2CB88] text-[10px] font-semibold tracking-wide">
+              {meta.stars ? `${'★'.repeat(meta.stars)} · ` : ''}
+              {meta.categoryBadge}
             </span>
-          ) : (
-            <span className="px-2.5 py-1 rounded-full bg-[#FBECE9]/95 text-[#8E2B17] text-[10px] font-bold uppercase tracking-wider shadow-xs">
-              Sin disponibilidad
+          </div>
+
+          <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between gap-2 text-[11px] font-medium text-[#FAF7F2]">
+            <span className="inline-flex items-center gap-1 truncate">
+              <MapPin className="w-3.5 h-3.5 text-[#C89B54] shrink-0" />
+              <span className="truncate">{meta.proximity}</span>
             </span>
-          )}
+            <span className="text-[10px] text-[#FAF7F2]/80 shrink-0">{meta.destination}</span>
+          </div>
+        </Link>
 
-          <span className="px-2.5 py-1 rounded-full bg-[#12232E]/88 backdrop-blur-xs text-[#F2CB88] text-[10px] font-semibold tracking-wide">
-            {meta.stars ? `${'★'.repeat(meta.stars)} · ` : ''}
-            {meta.categoryBadge}
-          </span>
-        </div>
-
-        <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between gap-2 text-[11px] font-medium text-[#FAF7F2]">
-          <span className="inline-flex items-center gap-1 truncate">
-            <MapPin className="w-3.5 h-3.5 text-[#C89B54] shrink-0" />
-            <span className="truncate">{meta.proximity}</span>
-          </span>
-          <span className="text-[10px] text-[#FAF7F2]/80 shrink-0">{meta.destination}</span>
-        </div>
-      </Link>
+        <button
+          type="button"
+          onClick={() =>
+            toggleSaved({
+              id: hotel.id,
+              kind: 'hotel',
+              title: hotel.name,
+              subtitle: `${meta.destination} · ${meta.proximity}`,
+              priceLabel: hotel.lowestBasePrice ? `Desde ${formatPen(hotel.lowestBasePrice)}` : 'Consultar',
+              href: `/hoteles/${hotel.id}`,
+              imageUrl: primaryImg,
+            })
+          }
+          aria-label={saved ? `Quitar ${hotel.name} de guardados` : `Guardar ${hotel.name}`}
+          aria-pressed={saved}
+          className={`absolute top-3.5 right-3.5 z-10 w-9 h-9 rounded-full border flex items-center justify-center shadow-sm transition-all cursor-pointer ${
+            saved
+              ? 'bg-[#B84A27] border-[#B84A27] text-white'
+              : 'bg-[#FFFCF8]/95 border-[#E5DDD0] text-[#12232E] hover:border-[#B84A27] hover:text-[#B84A27]'
+          }`}
+        >
+          <Heart className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} />
+        </button>
+      </div>
 
       <div className="p-6 flex flex-col flex-1">
         <Link
@@ -593,3 +649,152 @@ export const HotelEditorialCard: React.FC<{
     </article>
   );
 };
+
+export const PhotoLightboxModal: React.FC<{
+  open: boolean;
+  title: string;
+  images: Array<{ id?: string; url?: string | null }>;
+  activeIndex: number;
+  category?: 'tour' | 'package' | 'hotel' | 'room';
+  hintText?: string;
+  onSelectIndex: (index: number) => void;
+  onClose: () => void;
+}> = ({
+  open,
+  title,
+  images,
+  activeIndex,
+  category = 'tour',
+  hintText = '',
+  onSelectIndex,
+  onClose,
+}) => {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowRight' && images.length > 1) {
+        onSelectIndex((activeIndex + 1) % images.length);
+      }
+      if (e.key === 'ArrowLeft' && images.length > 1) {
+        onSelectIndex((activeIndex - 1 + images.length) % images.length);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, images.length, activeIndex, onSelectIndex, onClose]);
+
+  if (!open || images.length === 0) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Galería fotográfica de ${title}`}
+      className="fixed inset-0 z-50 bg-[#0B1720]/94 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6 animate-fade-in"
+      onClick={onClose}
+    >
+      <div
+        className="max-w-6xl w-full mx-auto flex items-center justify-between gap-4 text-[#FAF7F2]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C89B54]">
+            Galería Oficial · Vista {activeIndex + 1} de {images.length}
+          </p>
+          <h2 className="font-editorial text-lg sm:text-2xl truncate">{title}</h2>
+        </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Cerrar galería"
+          className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+
+      <div
+        className="relative max-w-5xl w-full mx-auto my-4 flex-1 min-h-0 flex items-center justify-center"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {images.length > 1 && (
+          <button
+            type="button"
+            onClick={() => onSelectIndex((activeIndex - 1 + images.length) % images.length)}
+            aria-label="Fotografía anterior"
+            className="absolute left-2 sm:left-4 z-10 w-11 h-11 rounded-full bg-[#12232E]/85 hover:bg-[#B84A27] text-white border border-white/15 flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+        )}
+
+        <PeruPhoto
+          src={images[activeIndex]?.url}
+          alt={`${title} — fotografía ${activeIndex + 1}`}
+          category={category}
+          seedIndex={activeIndex}
+          hintText={hintText || title}
+          loading="eager"
+          className="max-h-[72vh] max-w-full w-auto h-auto object-contain rounded-2xl shadow-2xl border border-white/10"
+        />
+
+        {images.length > 1 && (
+          <button
+            type="button"
+            onClick={() => onSelectIndex((activeIndex + 1) % images.length)}
+            aria-label="Fotografía siguiente"
+            className="absolute right-2 sm:right-4 z-10 w-11 h-11 rounded-full bg-[#12232E]/85 hover:bg-[#B84A27] text-white border border-white/15 flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        )}
+      </div>
+
+      {images.length > 1 && (
+        <div
+          className="max-w-3xl w-full mx-auto flex items-center justify-center gap-2 overflow-x-auto py-1"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {images.map((img, idx) => (
+            <button
+              key={img.id ?? idx}
+              type="button"
+              onClick={() => onSelectIndex(idx)}
+              aria-label={`Ir a fotografía ${idx + 1}`}
+              className={`w-16 h-12 rounded-lg overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
+                idx === activeIndex
+                  ? 'border-[#C89B54] scale-105'
+                  : 'border-white/20 opacity-60 hover:opacity-100'
+              }`}
+            >
+              <PeruPhoto
+                src={img.url}
+                alt={`${title} miniatura ${idx + 1}`}
+                category={category}
+                seedIndex={idx}
+                hintText={hintText || title}
+                className="w-full h-full object-cover"
+              />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const LightboxExpandBadge: React.FC<{ onClick: () => void; total: number }> = ({
+  onClick,
+  total,
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#12232E]/82 hover:bg-[#12232E] backdrop-blur-md text-[11px] font-semibold text-[#FAF7F2] border border-white/15 shadow-sm transition-colors cursor-pointer"
+  >
+    <Maximize2 className="w-3.5 h-3.5 text-[#C89B54]" />
+    Ver galería ({total})
+  </button>
+);

@@ -40,7 +40,9 @@ import type {
 } from '../types/api';
 import {
   HotelEditorialCard,
+  LightboxExpandBadge,
   PeruPhoto,
+  PhotoLightboxModal,
   SectionEyebrow,
 } from '../components/ui/EditorialPrimitives';
 
@@ -204,6 +206,7 @@ export const HotelDetailPage: React.FC = () => {
   const [notAvailable, setNotAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -368,17 +371,30 @@ export const HotelDetailPage: React.FC = () => {
       <div className="space-y-3">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 h-[320px] sm:h-[430px] rounded-2xl overflow-hidden border border-[#E5DDD0]">
           <div className={gallery.length > 1 ? 'lg:col-span-8 h-full relative' : 'lg:col-span-12 h-full relative'}>
-            <PeruPhoto
-              src={gallery[activeImageIdx]?.url}
-              alt={hotel.name}
-              category="hotel"
-              seedIndex={activeImageIdx}
-              hintText={`${meta.destination} ${hotel.name}`}
-              className="w-full h-full object-cover"
-            />
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(true)}
+              aria-label={`Ampliar galería fotográfica de ${hotel.name}`}
+              className="w-full h-full block cursor-zoom-in"
+            >
+              <PeruPhoto
+                src={gallery[activeImageIdx]?.url}
+                alt={hotel.name}
+                category="hotel"
+                seedIndex={activeImageIdx}
+                hintText={`${meta.destination} ${hotel.name}`}
+                className="w-full h-full object-cover"
+              />
+            </button>
+            <div className="absolute top-3.5 left-3.5">
+              <LightboxExpandBadge
+                onClick={() => setLightboxOpen(true)}
+                total={gallery.length}
+              />
+            </div>
             <span className="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-[#12232E]/80 backdrop-blur-xs text-[10px] font-semibold text-[#FAF7F2] inline-flex items-center gap-1.5">
               <ImageIcon className="w-3 h-3 text-[#C89B54]" />
-              Vista {activeImageIdx + 1} de {gallery.length} · Fotografía referencial reemplazable
+              Vista {activeImageIdx + 1} de {gallery.length}
             </span>
           </div>
 
@@ -431,6 +447,17 @@ export const HotelDetailPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      <PhotoLightboxModal
+        open={lightboxOpen}
+        title={hotel.name}
+        images={gallery}
+        activeIndex={activeImageIdx}
+        category="hotel"
+        hintText={`${meta.destination} ${hotel.name}`}
+        onSelectIndex={setActiveImageIdx}
+        onClose={() => setLightboxOpen(false)}
+      />
 
       {/* Cuerpo en 2 Columnas */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">

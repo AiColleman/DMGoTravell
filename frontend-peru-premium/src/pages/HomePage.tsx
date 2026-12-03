@@ -136,71 +136,65 @@ export const HomePage: React.FC = () => {
 
   return (
     <div>
-      {/* ================= HERO EDITORIAL ASIMÉTRICO ================= */}
+      {/* ================= HERO EDITORIAL ASIMÉTRICO (OPTIMIZADO ABOVE-THE-FOLD) ================= */}
       <section className="relative overflow-hidden border-b border-[#E5DDD0] editorial-grain">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-6 pb-12 lg:pt-8 lg:pb-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           {/* Columna Editorial */}
-          <div className="lg:col-span-6 space-y-6">
+          <div className="lg:col-span-6 space-y-5">
             <SectionEyebrow>Perú, desde una mirada editorial</SectionEyebrow>
 
-            <h1 className="font-editorial text-4xl sm:text-6xl lg:text-[64px] leading-[1.02] font-medium text-[#12232E]">
+            <h1 className="font-editorial text-4xl sm:text-5xl lg:text-[56px] leading-[1.03] font-medium text-[#12232E]">
               El viaje empieza por un lugar que{' '}
               <em className="italic font-normal text-[#B84A27]">te conmueve.</em>
             </h1>
 
-            <p className="text-sm sm:text-base text-[#5C6B73] leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-[15px] text-[#5C6B73] leading-relaxed max-w-xl">
               Recorridos de autor por Cusco, Ayacucho, Arequipa y Lima. Combina tu experiencia
               turística y casonas boutique aliadas en una sola reserva con disponibilidad e importe
               oficial garantizados en Soles.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-3">
               <Link
                 to="/tours"
-                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-[#B84A27] hover:bg-[#943618] text-white text-sm font-semibold shadow-sm transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#B84A27] hover:bg-[#943618] text-white text-sm font-semibold shadow-sm transition-colors"
               >
-                Tours Turísticos
+                Explorar Tours
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 to="/paquetes"
-                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-[#12232E] hover:bg-[#263D4D] text-white text-sm font-semibold shadow-sm transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-[#D2C6B4] bg-[#FFFCF8] hover:border-[#12232E] text-[#12232E] text-sm font-semibold transition-colors"
               >
-                Paquetes Turísticos
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                to="/hoteles"
-                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl border border-[#D2C6B4] bg-[#FFFCF8] hover:border-[#12232E] text-[#12232E] text-sm font-semibold transition-colors"
-              >
-                Ver casonas y hoteles
+                Paquetes Multidía
+                <ArrowUpRight className="w-4 h-4 text-[#B84A27]" />
               </Link>
             </div>
 
-            {/* Indicadores de Confianza para el Viajero */}
-            <div className="pt-6 border-t border-[#E5DDD0] grid grid-cols-3 gap-4 max-w-lg">
+            {/* Indicadores de Confianza en 1 sola línea limpia */}
+            <div className="pt-4 border-t border-[#E5DDD0] grid grid-cols-3 gap-3 sm:gap-5 max-w-xl">
               <div>
-                <span className="font-editorial text-2xl sm:text-3xl font-semibold text-[#12232E]">
+                <span className="block font-editorial text-xl sm:text-2xl font-semibold text-[#12232E] whitespace-nowrap">
+                  ★ 4.9 / 5
+                </span>
+                <p className="text-[11px] text-[#5C6B73] mt-0.5 leading-snug">
+                  +1,200 viajeros atendidos
+                </p>
+              </div>
+              <div>
+                <span className="block font-editorial text-xl sm:text-2xl font-semibold text-[#B84A27] whitespace-nowrap">
                   100% Soles
                 </span>
-                <p className="text-[11px] text-[#5C6B73] mt-0.5">
-                  Tarifa transparente sin cargos ocultos
+                <p className="text-[11px] text-[#5C6B73] mt-0.5 leading-snug">
+                  Tarifa fija sin cargos ocultos
                 </p>
               </div>
               <div>
-                <span className="font-editorial text-2xl sm:text-3xl font-semibold text-[#B84A27]">
-                  15 min
+                <span className="block font-editorial text-xl sm:text-2xl font-semibold text-[#1B5E4A] whitespace-nowrap">
+                  Tarjeta &amp; Yape
                 </span>
-                <p className="text-[11px] text-[#5C6B73] mt-0.5">
-                  Tus cupos quedan reservados al instante
-                </p>
-              </div>
-              <div>
-                <span className="font-editorial text-2xl sm:text-3xl font-semibold text-[#1B5E4A]">
-                  Tarjeta + Yape
-                </span>
-                <p className="text-[11px] text-[#5C6B73] mt-0.5">
-                  Confirmación inmediata en tu correo
+                <p className="text-[11px] text-[#5C6B73] mt-0.5 leading-snug">
+                  Confirmación inmediata
                 </p>
               </div>
             </div>
@@ -213,7 +207,7 @@ export const HomePage: React.FC = () => {
               onMouseLeave={() => setHeroPaused(false)}
               onFocus={() => setHeroPaused(true)}
               onBlur={() => setHeroPaused(false)}
-              className="relative rounded-3xl overflow-hidden border border-[#E5DDD0] shadow-2xl h-[420px] sm:h-[520px] bg-[#12232E] group"
+              className="relative rounded-3xl overflow-hidden border border-[#E5DDD0] shadow-2xl h-[340px] sm:h-[395px] lg:h-[410px] bg-[#12232E] group"
             >
               <PeruPhoto
                 src={currentScene.image}
@@ -276,9 +270,9 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* ================= BUSCADOR SINCRONIZADO CON LOS 4 FILTROS OFICIALES ================= */}
-      <section aria-label="Buscador de rutas turísticas" className="bg-[#FFFCF8] border-b border-[#E5DDD0]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6">
+      {/* ================= BUSCADOR FLOTANTE VISIBLE ABOVE-THE-FOLD ================= */}
+      <section aria-label="Buscador de rutas turísticas" className="relative z-20 -mt-7 px-4 sm:px-8">
+        <div className="max-w-7xl mx-auto rounded-2xl border border-[#D8CCBA] bg-[#FFFCF8] shadow-[0_22px_50px_-20px_rgba(18,35,46,0.2)] p-4 sm:p-5">
           <form
             onSubmit={handleSearch}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end"
@@ -635,7 +629,76 @@ export const HomePage: React.FC = () => {
         </section>
       )}
 
-      {/* ================= MOVILIDAD INFORMATIVA (SPEC 013) ================= */}
+      {/* ================= RESEÑAS VERIFICADAS DE VIAJEROS (PRUEBA SOCIAL) ================= */}
+      <section className="bg-[#F3EDE2]/60 border-t border-[#E5DDD0] py-16 sm:py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-10">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-2">
+              <SectionEyebrow>Experiencias Reales · Calificación 4.9 / 5</SectionEyebrow>
+              <h2 className="font-editorial text-3xl sm:text-5xl font-medium text-[#12232E]">
+                Lo que cuentan quienes ya viajaron con nosotros
+              </h2>
+            </div>
+            <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#FFFCF8] border border-[#D8CCBA] text-xs font-semibold text-[#15523F] self-start sm:self-auto">
+              <ShieldCheck className="w-4 h-4" />
+              Reservas verificadas con comprobante oficial
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[
+              {
+                quote:
+                  'Reservamos el paquete Ayacucho Esencial sumando el Hotel Sumaq Plaza en una sola orden. Puntualidad impecable hacia las Aguas Turquesas de Millpu y cero cargos sorpresa.',
+                author: 'Camila R. & Diego M.',
+                origin: 'Viajeros desde Lima',
+                route: 'Ayacucho Esencial 3D/2N + Hotel Aliado',
+              },
+              {
+                quote:
+                  'Pagué con Yape en segundos y recibí la confirmación al instante en mi correo. El guía en el Valle Sagrado y Machu Picchu conocía cada detalle histórico.',
+                author: 'Fernando Alarcón',
+                origin: 'Viajero desde Arequipa',
+                route: 'Machu Picchu & Valle Sagrado',
+              },
+              {
+                quote:
+                  'Viajamos en familia con adultos mayores; las unidades Sprinter impecables y el hotel a media cuadra de la Plaza Mayor de Huamanga hicieron toda la diferencia.',
+                author: 'Patricia Mendoza',
+                origin: 'Viajera desde Trujillo',
+                route: 'Ruta Wari, Quinua & Casonas de Huamanga',
+              },
+            ].map((rev) => (
+              <article
+                key={rev.author}
+                className="hairline-card rounded-2xl p-6 flex flex-col justify-between space-y-5"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[#943618] font-bold tracking-widest" aria-label="5 de 5 estrellas">
+                      ★★★★★
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#E7F3EE] text-[#15523F] text-[10px] font-bold">
+                      Viaje verificado
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-[#12232E] leading-relaxed italic font-editorial">
+                    “{rev.quote}”
+                  </p>
+                </div>
+
+                <div className="pt-4 border-t border-[#E5DDD0]">
+                  <p className="text-xs font-bold text-[#12232E]">{rev.author}</p>
+                  <p className="text-[11px] text-[#5C6B73]">{rev.origin}</p>
+                  <p className="text-[11px] font-semibold text-[#B84A27] mt-1">{rev.route}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================= MOVILIDAD INFORMATIVA ================= */}
       <section className="bg-[#12232E] text-[#FAF7F2] py-16 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-10">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">

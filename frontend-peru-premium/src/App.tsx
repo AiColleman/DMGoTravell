@@ -1,6 +1,7 @@
 import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { FavoritesProvider } from './context/FavoritesContext';
 import { ToastProvider } from './context/ToastContext';
 import { PublicEditorialLayout } from './components/layout/SiteHeaderFooter';
 import { AdminEditorialLayout, RequireAuth } from './components/layout/AdminShell';
@@ -183,11 +184,13 @@ export const AppRoutes: React.FC = () => (
 export const App: React.FC = () => (
   <AppErrorBoundary>
     <ToastProvider>
-      <AuthProvider>
-        <BrowserRouter>
-          <AppRoutes />
-        </BrowserRouter>
-      </AuthProvider>
+      <FavoritesProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <AppRoutes />
+          </BrowserRouter>
+        </AuthProvider>
+      </FavoritesProvider>
     </ToastProvider>
   </AppErrorBoundary>
 );
