@@ -986,7 +986,8 @@ La decisión podrá revisarse si en el futuro aparecen:
 - [x] Docker Compose local (PostgreSQL 16).
 - [x] GitHub Actions (`.github/workflows/ci.yml`).
 - [x] Variables de entorno (`.env.example`) y Health Check (`/health`).
-- [ ] Dockerfile y despliegue productivo (Vercel, Render, Supabase, Cloudflare, R2).
+- [x] `Dockerfile` multi-stage (.NET 10, usuario no-root) y `.dockerignore` listos para Render.
+- [ ] Despliegue productivo (Vercel, Render, Supabase, Cloudflare, R2).
 
 ---
 

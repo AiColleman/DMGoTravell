@@ -9,6 +9,7 @@ using DMGoTravel.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
 using System.Text.Json;
@@ -16,6 +17,22 @@ using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+
+// Soporte nativo para la variable PORT inyectada por Render / contenedores cloud
+var cloudPort = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(cloudPort) &&
+    string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")))
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{cloudPort}");
+}
+
+// Reconocer cabeceras X-Forwarded-For y X-Forwarded-Proto detrás de Render y Cloudflare Proxy
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 // En este entorno Windows el proveedor EventLog puede fallar por permisos.
 // La API usa consola para que un fallo de infraestructura no derribe el proceso.
@@ -106,6 +123,9 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+// Debe ir primero para que Scheme/Host/IsHttps reflejen HTTPS detrás de Cloudflare/Render
+app.UseForwardedHeaders();
 
 // Middleware de tratamiento global de errores RFC 7807 (DEC-220)
 app.UseMiddleware<ProblemDetailsMiddleware>();
@@ -201,20 +221,26 @@ if (app.Environment.IsDevelopment())
     .WithTags("Dev");
 }
 
-if (app.Environment.IsDevelopment())
+var shouldAutoMigrate = app.Environment.IsDevelopment() ||
+                        app.Configuration.GetValue("Database:AutoMigrateOnStartup", false);
+
+if (shouldAutoMigrate)
 {
     using var scope = app.Services.CreateScope();
     try
     {
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await db.Database.MigrateAsync();
-        await DevelopmentDataSeeder.SeedAsync(scope.ServiceProvider);
+        if (app.Environment.IsDevelopment())
+        {
+            await DevelopmentDataSeeder.SeedAsync(scope.ServiceProvider);
+        }
     }
     catch (Exception ex)
     {
         app.Logger.LogWarning(
             ex,
-            "No se pudieron sembrar datos de desarrollo. Verifique PostgreSQL y las migraciones.");
+            "No se pudieron aplicar migraciones o sembrar datos iniciales. Verifique PostgreSQL.");
     }
 }
 

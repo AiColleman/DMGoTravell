@@ -10,11 +10,16 @@ internal static class AuthCookies
 
     public static void Write(HttpContext context, AuthResult result, bool secure)
     {
+        // En producción (HTTPS cross-site Vercel -> Render), SameSite=None + Secure=true
+        // permite enviar cookies de refresh y CSRF entre dominios distintos.
+        // En desarrollo local HTTP, SameSite=Strict evita el rechazo del navegador por SameSite=None sin HTTPS.
+        var sameSite = ResolveSameSite(context, secure);
+
         var refreshOptions = new CookieOptions
         {
             HttpOnly = true,
             Secure = secure,
-            SameSite = SameSiteMode.Strict,
+            SameSite = sameSite,
             Path = "/",
             Expires = result.RefreshExpiresAtUtc
         };
@@ -23,7 +28,7 @@ internal static class AuthCookies
         {
             HttpOnly = false,
             Secure = secure,
-            SameSite = SameSiteMode.Strict,
+            SameSite = sameSite,
             Path = "/",
             Expires = result.RefreshExpiresAtUtc
         };
@@ -32,21 +37,40 @@ internal static class AuthCookies
         context.Response.Cookies.Append(CsrfCookie, result.CsrfToken, csrfOptions);
     }
 
-    public static void Clear(HttpContext context)
+    public static void Clear(HttpContext context, bool? secureOverride = null)
     {
+        var env = context.RequestServices.GetService<IHostEnvironment>();
+        var secure = secureOverride ?? (context.Request.IsHttps || (env is not null && !env.IsDevelopment()));
+        var sameSite = ResolveSameSite(context, secure);
+
         context.Response.Cookies.Delete(RefreshCookie, new CookieOptions
         {
             Path = "/",
-            Secure = context.Request.IsHttps,
-            SameSite = SameSiteMode.Strict
+            HttpOnly = true,
+            Secure = secure,
+            SameSite = sameSite
         });
 
         context.Response.Cookies.Delete(CsrfCookie, new CookieOptions
         {
             Path = "/",
-            Secure = context.Request.IsHttps,
-            SameSite = SameSiteMode.Strict
+            HttpOnly = false,
+            Secure = secure,
+            SameSite = sameSite
         });
+    }
+
+    private static SameSiteMode ResolveSameSite(HttpContext context, bool secure)
+    {
+        var config = context.RequestServices.GetService<IConfiguration>();
+        var configured = config?["AuthCookies:SameSite"];
+        if (!string.IsNullOrWhiteSpace(configured) &&
+            Enum.TryParse<SameSiteMode>(configured, ignoreCase: true, out var parsed))
+        {
+            return parsed == SameSiteMode.None && !secure ? SameSiteMode.Lax : parsed;
+        }
+
+        return secure ? SameSiteMode.None : SameSiteMode.Strict;
     }
 
     public static bool HasValidCsrf(HttpContext context)

@@ -1,0 +1,41 @@
+# Git y metadatos IDE
+.git/
+.github/
+.gitignore
+.vs/
+.vscode/
+.tmp/
+
+# Artefactos de compilación y pruebas .NET
+**/bin/
+**/obj/
+coverage/
+TestResults/
+tests/
+*.log
+*.txt
+*.trx
+*.user
+*.suo
+
+# Frontend (desplegado por separado en Vercel)
+frontend-peru-premium/
+node_modules/
+
+# Documentación y archivos que no necesita la imagen (salvo el OpenAPI YAML)
+docs/
+img/
+README.md
+sdd/*
+!sdd/diseno/
+sdd/diseno/*
+!sdd/diseno/openapi/
+sdd/diseno/openapi/*
+!sdd/diseno/openapi/dmgo-api-v1.yaml
+
+# Secretos y datos locales
+.env
+.env.*
+**/appsettings.Local.json
+App_Data/
+docker-compose.yml

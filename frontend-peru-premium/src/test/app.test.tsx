@@ -447,7 +447,10 @@ describe('Viajes Perú Premium — Navegación Editorial e Integración UI', () 
     expect(pricingAside).toHaveTextContent(/Reservar y pasar al checkout/i);
 
     fireEvent.click(screen.getByLabelText(/Aumentar viajeros/i)); // 2 -> 3 viajeros
-    fireEvent.click(screen.getByRole('button', { name: /Consolidar Tour \+ Casona Aliada/i }));
+    const consolidateButton = await screen.findByRole('button', {
+      name: /Consolidar Tour \+ Casona Aliada/i,
+    });
+    fireEvent.click(consolidateButton);
     expect(screen.getByText(/9 hoteles disponibles/i)).toBeInTheDocument();
 
     // RF-45: indica expresamente que no existe tolerancia adicional tras salida asignada
