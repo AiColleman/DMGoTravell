@@ -5776,6 +5776,15 @@ components:
       properties:
         method:
           $ref: '#/components/schemas/PaymentMethod'
+        tokenId:
+          type: string
+          nullable: true
+          description: Token de Culqi generado en frontend (obligatorio para cobro directo con tarjeta o Yape cuando Culqi HTTP está activo).
+        email:
+          type: string
+          format: email
+          nullable: true
+          description: Correo del pagador asociado al token de Culqi (si se omite, el backend usa el correo del cliente autenticado).
       additionalProperties: false
     PaymentMethod:
       type: string

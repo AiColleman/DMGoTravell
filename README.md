@@ -84,7 +84,7 @@ El administrador podrá gestionar catálogo, hoteles, disponibilidad, reservas, 
 
 # 📊 Estado del proyecto
 
-> **Fase actual: Sprint 2 (backend) completado + SPA rastreada.** Backend Monolito Modular de las Specs 001–013 con OpenAPI/Swagger, caché segura, CI/CD y pruebas xUnit/Vitest. **Auditoría de tareas 2026-11-25, actualizada 2026-11-27:** 199 HECHO, 159 PARCIAL y 44 PENDIENTE sobre 402 tareas; detalle en [`sdd/auditoria/`](sdd/auditoria/inventario-2026-11-24.md) y [matriz RF](sdd/auditoria/matriz-rf-2026-11-25.md). Los pendientes son, sobre todo, proveedores reales, Google OAuth, calendario hábil, rate limiting, roles SQL de auditoría, carga y cierre RF por RF.
+> **Fase actual: Sprint 2 completado (Backend + Frontend `frontend-peru-premium` + integraciones HTTP).** Monolito Modular en ASP.NET Core 10 de las Specs `001`–`013` con OpenAPI/Swagger, caché segura (`IMemoryCache` + Decorator), integración HTTP con **Culqi** (tarjeta/Yape + devoluciones + webhooks HMAC), **Resend** (outbox + webhooks Svix), **Google OAuth 2.0 PKCE**, CI/CD y suites xUnit / Vitest / Playwright. Auditoría base de tareas en [`sdd/auditoria/`](sdd/auditoria/inventario-2026-11-24.md) y [matriz RF](sdd/auditoria/matriz-rf-2026-11-25.md). Pendientes principales para salida a producción: aprovisionamiento cloud (Cloudflare, Vercel, Render, Supabase, R2).
 
 | Área | Estado |
 |---|:---:|
@@ -105,12 +105,12 @@ El administrador podrá gestionar catálogo, hoteles, disponibilidad, reservas, 
 | Contrato OpenAPI 3.1 + Swagger UI (`/swagger`) | ✅ |
 | Especificaciones SDD (`sdd/specs/001`–`013`) | ✅ |
 | Backend ASP.NET Core 10 + PostgreSQL 16 + Caché Decorator | ✅ |
-| Pruebas automatizadas (xUnit 103 casos declarados + Vitest 7/7) | ✅ |
+| Pruebas automatizadas (xUnit 120 casos: 38 Dominio, 3 Arquitectura, 79 Integración + Vitest + Playwright E2E) | ✅ |
 | CI/CD (GitHub Actions `.github/workflows/ci.yml`) | ✅ |
 | Evidencias de validación Sprint 2 (`docs/05-validacion-sprint2/`) | ✅ |
-| Tareas SDD auditadas (`sdd/specs/001`–`013`) | 199 HECHO / 159 PARCIAL / 44 PENDIENTE |
-| Frontend React + TypeScript + Vite (`frontend/`) | ✅ (sin E2E contra API) |
-| Producción (Cloudflare / Render / Supabase / Culqi / Resend / R2) | ⏳ |
+| Integraciones HTTP (Culqi pagos/devoluciones, Resend, Google OAuth PKCE) | ✅ |
+| Frontend React 19 + TypeScript + Vite (`frontend-peru-premium/`) | ✅ |
+| Producción (Cloudflare / Render / Supabase / R2) | ⏳ |
 
 ---
 
@@ -145,9 +145,9 @@ DMGOTRAVEL busca:
 | 🔐 **Google** | Sistema externo | Proporciona autenticación mediante OAuth 2.0 / OpenID Connect. |
 | ✉️ **Resend** | Sistema externo | Envía correos transaccionales y comprobantes. |
 | ☁️ **Cloudflare R2** | Sistema externo | Almacena imágenes y archivos multimedia. |
-| ⚙️ **Hangfire** | Proceso interno | Ejecuta trabajos persistentes y programados dentro del monolito. |
+| ⚙️ **Background Workers** | Proceso interno | Ejecuta trabajos persistentes y programados dentro del monolito (`IHostedService` + PostgreSQL Outbox). |
 
-📄 [Ver actores del sistema](./analisis-de-sistema/01-actores_del_sistema.md)
+📄 [Ver actores del sistema](./docs/01-analisis-de-sistema/01-actores_del_sistema.md)
 
 ---
 
@@ -192,7 +192,7 @@ El administrador podrá:
 
 ## ⚙️ Automatización
 
-Hangfire permitirá:
+Los workers en segundo plano (`BackgroundService` + PostgreSQL Outbox) permiten:
 
 - detectar reservas `pending` vencidas;
 - cancelarlas automáticamente;
@@ -269,7 +269,7 @@ flowchart LR
 - Cloudflare como capa perimetral de la API;
 - sin API Gateway independiente en V1.
 
-📄 [Arquitectura inicial](./arquitectura/arquitectura-inicial.md)
+📄 [Arquitectura inicial](./docs/02-arquitectura/arquitectura-inicial.md)
 
 ---
 
@@ -307,7 +307,7 @@ Todos forman parte del mismo backend, comparten el mismo proceso de despliegue y
 | **Notifications** | Correos transaccionales. |
 | **Reports** | Indicadores y reportes administrativos. |
 | **Audit** | Registro de operaciones críticas. |
-| **Background Jobs** | Vencimientos y trabajos persistentes mediante Hangfire. |
+| **Background Jobs** | Vencimientos, outbox de notificaciones y recuperación mediante `BackgroundService` sobre PostgreSQL. |
 
 ---
 
@@ -328,7 +328,7 @@ flowchart TB
     P["Presentation<br/>REST API / JWT / Middleware"]
     A["Application<br/>CQRS / MediatR / Use Cases"]
     D["Domain<br/>Entities / Value Objects / Business Rules"]
-    I["Infrastructure<br/>EF Core / Identity / Culqi / Resend / R2 / Hangfire"]
+    I["Infrastructure<br/>EF Core / Identity / Culqi / Resend / R2 / Workers"]
 
     P --> A
     A --> D
@@ -343,7 +343,7 @@ flowchart TB
 |---|---|
 | **Domain** | Entidades, Value Objects, invariantes y reglas de negocio. |
 | **Application** | Commands, Queries, handlers, DTOs, validaciones e interfaces. |
-| **Infrastructure** | EF Core, PostgreSQL, Identity, Culqi, Resend, R2 y Hangfire. |
+| **Infrastructure** | EF Core, PostgreSQL, autenticación JWT/OAuth, Culqi, Resend, R2, caché Decorator y workers (`BackgroundService`). |
 | **Presentation** | API REST, autenticación, autorización, middleware, OpenAPI y ProblemDetails. |
 
 ### Regla de dependencia
@@ -357,7 +357,7 @@ Infrastructure ---> Domain
 
 `Domain` no debe depender de ASP.NET Core, Entity Framework Core, PostgreSQL, Culqi, Resend, Cloudflare, Vercel o Render.
 
-📄 [Enfoque arquitectónico](./arquitectura/enfoque/enfoque-arquitectonico.md)
+📄 [Enfoque arquitectónico](./docs/02-arquitectura/enfoque-arquitectonico.md)
 
 ---
 
@@ -380,9 +380,8 @@ Infrastructure ---> Domain
 | **C#** | Lenguaje principal del servidor. |
 | **MediatR** | CQRS y ejecución de casos de uso. |
 | **FluentValidation** | Validación de entrada. |
-| **Hangfire** | Background Jobs persistentes. |
-| **ASP.NET Core Identity** | Gestión de identidad. |
-| **JWT** | Autenticación de API. |
+| **BackgroundService (`IHostedService`)** | Workers en segundo plano + Transactional Outbox sobre PostgreSQL (evolución ligera frente a Hangfire en v1). |
+| **Módulo Identity + JWT RS256** | Gestión de identidad propia, hashing seguro, rotación de refresh tokens y Google OAuth 2.0 PKCE. |
 | **OpenAPI / Swagger** | Contrato y documentación de API. |
 | **ProblemDetails** | Formato estándar para errores HTTP. |
 
@@ -520,21 +519,12 @@ El administrador no puede sustituir esa validación mediante un cambio manual de
 ## Identidad
 
 ```text
-ASP.NET Core Identity
-JWT
-Google OAuth 2.0 / OpenID Connect
+Módulo Identity propio (PBKDF2 / PasswordHasherService)
+JWT RS256 + Refresh Tokens con rotación y detección de reúso
+Google OAuth 2.0 / OpenID Connect con PKCE (S256)
 ```
 
-La política exacta de:
-
-- access tokens;
-- refresh tokens;
-- expiración;
-- rotación;
-- revocación;
-- logout;
-
-se definirá durante el diseño técnico antes de implementar Identity.
+La política implementada incluye access tokens de corta duración (5 min), refresh tokens persistidos con rotación/revocación, cookies seguras + cabecera CSRF y cierre de sesión por token.
 
 ## Autorización
 
@@ -746,7 +736,7 @@ ASP.NET Core
    +------> Google OAuth 2.0 / OIDC
 ```
 
-📄 [Arquitectura de despliegue](./arquitectura/arquitectura-de-despliegue.md)
+📄 [Arquitectura de despliegue](./docs/02-arquitectura/arquitectura-de-despliegue.md)
 
 ---
 
@@ -804,74 +794,49 @@ implement
 converge
 ```
 
-> Las carpetas `.specify/` y `specs/` todavía no existen en el repositorio actual; se incorporarán al iniciar formalmente la fase de implementación.
+> Las especificaciones SDD están organizadas en `sdd/specs/001`–`013` junto con la constitución y contratos técnicos en `sdd/`.
 
 ---
 
 # 🗂️ Estructura del repositorio
 
-## Estructura real actual
-
 ```text
-DMGoTravell/
+DMGoTravelll/
 │
 ├── README.md
-│
-├── analisis-de-sistema/
-│   ├── 01-actores_del_sistema.md
-│   ├── 02-historias-del-usuario.md
-│   ├── 03-requisitos-funcionales.md
-│   ├── 04-atributos-de-calidad.md
-│   ├── 05-restricciones.md
-│   ├── 06-driver-arquitectonicas.md
-│   └── 07-desiciones-arquitectonicas.md
-│
-└── arquitectura/
-    ├── arquitectura-inicial.md
-    ├── estilo-arquitectonico.md
-    ├── arquitectura-de-despliegue.md
-    │
-    ├── enfoque/
-    │   └── enfoque-arquitectonico.md
-    │
-    └── imagenes/
-        ├── DMGOTRAVEL-arquitectura-monolito.png
-        └── DMGOTRAVEL-enfoque.png
-```
-
-## Estructura prevista para implementación
-
-```text
-DMGoTravell/
-│
-├── .specify/
-├── specs/
+├── DMGoTravel.slnx
+├── docker-compose.yml
+├── .env.example
+├── .github/workflows/ci.yml
 │
 ├── src/
-│   ├── DMGOTRAVEL.Api/
-│   ├── DMGOTRAVEL.Application/
-│   ├── DMGOTRAVEL.Domain/
-│   └── DMGOTRAVEL.Infrastructure/
+│   ├── DMGoTravel.Api/
+│   ├── DMGoTravel.Application/
+│   ├── DMGoTravel.Domain/
+│   └── DMGoTravel.Infrastructure/
 │
 ├── tests/
-│   ├── DMGOTRAVEL.Domain.Tests/
-│   ├── DMGOTRAVEL.Application.Tests/
-│   ├── DMGOTRAVEL.IntegrationTests/
-│   └── DMGOTRAVEL.ArchitectureTests/
+│   ├── DMGoTravel.Domain.Tests/
+│   ├── DMGoTravel.ArchitectureTests/
+│   ├── DMGoTravel.Api.IntegrationTests/
+│   ├── k6/
+│   └── quality/
 │
-├── frontend/
+├── frontend-peru-premium/          # SPA React 19 + TypeScript + Vite + Vitest + Playwright
 │
-├── analisis-de-sistema/
-├── arquitectura/
+├── sdd/                            # Constitución, contratos, OpenAPI 3.1 y Specs 001–013
+│   ├── auditoria/
+│   ├── contratos/
+│   ├── diseno/openapi/dmgo-api-v1.yaml
+│   └── specs/
 │
-├── .github/
-│   └── workflows/
-│
-├── Dockerfile
-└── README.md
+└── docs/
+    ├── 01-analisis-de-sistema/
+    ├── 02-arquitectura/
+    ├── 03-diseño-de-software/
+    ├── 04-modelo-C4/
+    └── 05-validacion-sprint2/
 ```
-
-> La estructura de implementación es una propuesta arquitectónica prevista y se concretará mediante las especificaciones SDD antes de generar código.
 
 ---
 
@@ -879,26 +844,27 @@ DMGoTravell/
 
 ## Análisis del sistema
 
-Los enlaces siguientes apuntan a los **nombres que existen actualmente en el repositorio**.
-
 | N.º | Documento | Contenido |
 |---:|---|---|
-| 01 | [Actores del sistema](./analisis-de-sistema/01-actores_del_sistema.md) | Actores humanos, servicios externos y automatización. |
-| 02 | [Historias de usuario](./analisis-de-sistema/02-historias-del-usuario.md) | Historias, prioridades y criterios de aceptación. |
-| 03 | [Requisitos funcionales](./analisis-de-sistema/03-requisitos-funcionales.md) | Requisitos, reglas de negocio y trazabilidad. |
-| 04 | [Atributos de calidad](./analisis-de-sistema/04-atributos-de-calidad.md) | Rendimiento, seguridad, integridad, mantenibilidad y testabilidad. |
-| 05 | [Restricciones](./analisis-de-sistema/05-restricciones.md) | Tecnologías obligatorias, seguridad, persistencia y despliegue. |
-| 06 | [Drivers arquitectónicos](./analisis-de-sistema/06-driver-arquitectonicas.md) | Drivers que condicionan la arquitectura. |
-| 07 | [Decisiones arquitectónicas](./analisis-de-sistema/07-desiciones-arquitectonicas.md) | ADR oficiales del proyecto. |
+| 01 | [Actores del sistema](./docs/01-analisis-de-sistema/01-actores_del_sistema.md) | Actores humanos, servicios externos y automatización. |
+| 02 | [Historias de usuario](./docs/01-analisis-de-sistema/02-historias-del-usuario.md) | Historias, prioridades y criterios de aceptación. |
+| 03 | [Requisitos funcionales](./docs/01-analisis-de-sistema/03-requisitos-funcionales.md) | Requisitos, reglas de negocio y trazabilidad. |
+| 04 | [Atributos de calidad](./docs/01-analisis-de-sistema/04-atributos-de-calidad.md) | Rendimiento, seguridad, integridad, mantenibilidad y testabilidad. |
+| 05 | [Restricciones](./docs/01-analisis-de-sistema/05-restricciones.md) | Tecnologías obligatorias, seguridad, persistencia y despliegue. |
+| 06 | [Drivers arquitectónicos](./docs/01-analisis-de-sistema/06-driver-arquitectonicas.md) | Drivers que condicionan la arquitectura. |
+| 07 | [Decisiones arquitectónicas](./docs/01-analisis-de-sistema/07-desiciones-arquitectonicas.md) | ADR oficiales del proyecto. |
+| 08 | [Mediciones de atributos de calidad](./docs/01-analisis-de-sistema/08-mediciones-de-atributos-de-calidad.md) | Plan y métricas AC01–AC12. |
 
-## Arquitectura
+## Arquitectura y validación
 
 | Documento | Contenido |
 |---|---|
-| [Arquitectura inicial](./arquitectura/arquitectura-inicial.md) | Vista general de la solución. |
-| [Estilo arquitectónico](./arquitectura/estilo-arquitectonico.md) | Cliente-Servidor, Monolito Modular, Clean Architecture y CQRS. |
-| [Enfoque arquitectónico](./arquitectura/enfoque/enfoque-arquitectonico.md) | Capas, dependencias y flujo interno. |
-| [Arquitectura de despliegue](./arquitectura/arquitectura-de-despliegue.md) | Cloudflare, Vercel, Render, Supabase y servicios externos. |
+| [Arquitectura inicial](./docs/02-arquitectura/arquitectura-inicial.md) | Vista general de la solución. |
+| [Estilo arquitectónico](./docs/02-arquitectura/estilo-arquitectonico.md) | Cliente-Servidor, Monolito Modular, Clean Architecture y CQRS. |
+| [Enfoque arquitectónico](./docs/02-arquitectura/enfoque-arquitectonico.md) | Capas, dependencias y flujo interno. |
+| [Arquitectura de despliegue](./docs/02-arquitectura/arquitectura-de-despliegue.md) | Cloudflare, Vercel, Render, Supabase y servicios externos. |
+| [Análisis de BD y caché](./docs/05-validacion-sprint2/01-analisis-bd-y-cache.md) | Índices PostgreSQL 16, `EXPLAIN ANALYZE` y caché Decorator. |
+| [Evidencias de validación Sprint 2](./docs/05-validacion-sprint2/02-evidencias-atributos-calidad.md) | Resultados xUnit, k6 y matriz AC01–AC12. |
 
 ---
 
@@ -910,7 +876,7 @@ Los enlaces siguientes apuntan a los **nombres que existen actualmente en el rep
 | **ADR-002** | Clean Architecture | ✅ |
 | **ADR-003** | CQRS + MediatR | ✅ |
 | **ADR-004** | PostgreSQL + Supabase | ✅ |
-| **ADR-005** | Hangfire | ✅ |
+| **ADR-005** | Trabajos en segundo plano (implementado con `BackgroundService` + PostgreSQL Outbox) | ✅ |
 | **ADR-006** | Cloudflare R2 | ✅ |
 | **ADR-007** | Culqi | ✅ |
 | **ADR-008** | Resend | ✅ |
@@ -946,7 +912,7 @@ La decisión podrá revisarse si en el futuro aparecen:
 - APIs especializadas;
 - necesidades avanzadas de routing.
 
-📄 [Ver ADR completas](./analisis-de-sistema/07-desiciones-arquitectonicas.md)
+📄 [Ver ADR completas](./docs/01-analisis-de-sistema/07-desiciones-arquitectonicas.md)
 
 ---
 
@@ -975,77 +941,52 @@ La decisión podrá revisarse si en el futuro aparecen:
 
 ## Fase 3 — SDD y diseño técnico
 
-- [ ] Inicializar GitHub Spec Kit.
-- [ ] Crear Constitution.
-- [ ] Definir specs por feature.
-- [ ] Modelo de dominio.
-- [ ] Modelo entidad-relación.
-- [ ] Diccionario de datos.
-- [ ] Diseño de disponibilidad turística.
-- [ ] Diseño de inventario hotelero.
-- [ ] Modelo de pagos y devoluciones.
-- [ ] Contrato REST / OpenAPI.
-- [ ] Estrategia de access/refresh tokens.
-- [ ] Estrategia de errores.
-- [ ] Estrategia de concurrencia.
+- [x] Crear Constitution (`sdd/constitution.md`).
+- [x] Definir specs por feature (`sdd/specs/001`–`013`).
+- [x] Modelo de dominio y modelo entidad-relación (`sdd/diseno/modelo-datos.md`).
+- [x] Diseño de disponibilidad turística e inventario hotelero.
+- [x] Modelo de pagos y devoluciones.
+- [x] Contrato REST / OpenAPI (`sdd/diseno/openapi/dmgo-api-v1.yaml`).
+- [x] Estrategia de access/refresh tokens, errores (`ProblemDetails`) y concurrencia (`RowVersion` / `ETag`).
 
 ## Fase 4 — Backend
 
-- [ ] Crear solución .NET.
-- [ ] Domain.
-- [ ] Application.
-- [ ] Infrastructure.
-- [ ] Presentation.
-- [ ] EF Core.
-- [ ] ASP.NET Core Identity.
-- [ ] JWT.
-- [ ] CQRS / MediatR.
-- [ ] Hangfire.
-- [ ] OpenAPI.
-- [ ] ProblemDetails.
+- [x] Crear solución .NET 10 (`DMGoTravel.slnx`).
+- [x] `Domain`, `Application`, `Infrastructure` y `Api` (Presentation).
+- [x] EF Core 10 + Npgsql + 8 migraciones PostgreSQL.
+- [x] Módulo `Identity` + JWT RS256 + refresh tokens + RBAC.
+- [x] CQRS / MediatR + FluentValidation.
+- [x] Workers en segundo plano (`BackgroundService` + PostgreSQL Outbox).
+- [x] OpenAPI 3.1 (`/openapi/v1.yaml`, `/swagger`) y `ProblemDetails`.
 
-## Fase 5 — Frontend
+## Fase 5 — Frontend (`frontend-peru-premium`)
 
-- [ ] Crear React + TypeScript + Vite.
-- [ ] Diseño responsive.
-- [ ] Autenticación.
-- [ ] Catálogo.
-- [ ] Hoteles.
-- [ ] Reserva.
-- [ ] Checkout.
-- [ ] Perfil.
-- [ ] Historial.
-- [ ] Panel administrativo.
+- [x] Crear React 19 + TypeScript + Vite + Tailwind CSS.
+- [x] Diseño responsive editorial.
+- [x] Autenticación, Catálogo, Hoteles, Movilidad, Reserva, Checkout Culqi, Perfil, Historial y Panel administrativo.
 
 ## Fase 6 — Integraciones
 
-- [ ] Culqi.
-- [ ] Resend.
-- [ ] Google OAuth 2.0 / OIDC.
-- [ ] Cloudflare R2.
+- [x] Culqi (adaptadores HTTP `CulqiHttpPaymentGateway`, `CulqiHttpRefundGateway` y webhook HMAC).
+- [x] Resend (`ResendHttpEmailSender`, outbox y webhook Svix).
+- [x] Google OAuth 2.0 / OIDC con PKCE (`GoogleOAuthService`).
+- [ ] Cloudflare R2 (actualmente `LocalSandboxMediaStorage` en desarrollo; pendiente adaptador S3/R2 productivo).
 
 ## Fase 7 — Calidad
 
-- [ ] Pruebas unitarias.
-- [ ] Pruebas de integración.
-- [ ] Pruebas de arquitectura.
-- [ ] Pruebas de concurrencia.
-- [ ] Pruebas de seguridad.
-- [ ] Pruebas de rendimiento.
+- [x] Pruebas unitarias (`DMGoTravel.Domain.Tests` — 38 casos).
+- [x] Pruebas de integración (`DMGoTravel.Api.IntegrationTests` — 79 casos contra PostgreSQL 16).
+- [x] Pruebas de arquitectura (`DMGoTravel.ArchitectureTests` — 3 casos).
+- [x] Pruebas de concurrencia (AC07) y alta disponibilidad local (`verify-ac02-ac03-ha.ps1`).
+- [x] Pruebas de seguridad (`verify-ac04-ac08.ps1`, OWASP ZAP).
+- [x] Pruebas de rendimiento (k6 hasta 2,000 VUs) y E2E Playwright.
 
 ## Fase 8 — DevOps
 
-- [ ] Docker.
-- [ ] GitHub Actions.
-- [ ] Variables de entorno.
-- [ ] Health Checks.
-- [ ] Logging estructurado.
-- [ ] Monitoreo.
-- [ ] Backups.
-- [ ] Vercel.
-- [ ] Render.
-- [ ] Cloudflare.
-- [ ] Despliegue productivo.
+- [x] Docker Compose local (PostgreSQL 16).
+- [x] GitHub Actions (`.github/workflows/ci.yml`).
+- [x] Variables de entorno (`.env.example`) y Health Check (`/health`).
+- [ ] Dockerfile y despliegue productivo (Vercel, Render, Supabase, Cloudflare, R2).
 
 ---
 

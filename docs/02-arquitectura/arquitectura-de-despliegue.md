@@ -281,17 +281,22 @@ Ejemplos:
 ```text
 ConnectionStrings__DefaultConnection
 
-Jwt__Key
+Jwt__PrivateKeyPem
 Jwt__Issuer
 Jwt__Audience
 
 Culqi__PublicKey
 Culqi__SecretKey
+Culqi__WebhookSecret
 
 Resend__ApiKey
+Resend__FromEmail
+Resend__WebhookSecret
 
-Google__ClientId
-Google__ClientSecret
+GoogleOAuth__ClientId
+GoogleOAuth__ClientSecret
+GoogleOAuth__RedirectUri
+GoogleOAuth__FrontendBaseUrl
 
 R2__AccountId
 R2__AccessKeyId
@@ -336,10 +341,10 @@ sequenceDiagram
 # 11. Flujo de vencimiento
 
 ```text
-Hangfire
+ReservationExpiryWorker (IHostedService / BackgroundService)
    |
    v
-Buscar reservas pending vencidas
+Buscar reservas pending vencidas en PostgreSQL
    |
    v
 Cancelar reserva
@@ -349,7 +354,7 @@ Cancelar reserva
    +--> auditoría
 ```
 
-Hangfire se ejecuta dentro del mismo backend.
+Los workers en segundo plano (`ReservationExpiryWorker`, `NotificationDispatchWorker`, `PendingAuditRecoveryWorker`, `IdempotencyCleanupService`, `ExportCleanupService`) se ejecutan dentro del mismo backend sobre tablas persistentes de PostgreSQL (patrón *Transactional Outbox*), sin requerir Hangfire ni un broker externo en v1.
 
 ---
 

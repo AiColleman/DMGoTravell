@@ -142,7 +142,9 @@ SQL Server no forma parte de la arquitectura inicial.
 
 - los trabajos deben ser idempotentes;
 - el Dashboard debe protegerse;
-- Hangfire utilizará persistencia compatible con PostgreSQL.
+- los trabajos utilizarán persistencia compatible con PostgreSQL.
+
+> **Nota de implementación (v1):** En la implementación real se optó por `BackgroundService` (`IHostedService`) nativos de .NET (`ReservationExpiryWorker`, `NotificationDispatchWorker`, `PendingAuditRecoveryWorker`, `IdempotencyCleanupService`, `ExportCleanupService`) apoyados en tablas persistentes de PostgreSQL (*Transactional Outbox*), cumpliendo las mismas garantías de idempotencia y durabilidad sin añadir la dependencia de Hangfire en v1.
 
 ---
 
@@ -213,6 +215,8 @@ SQL Server no forma parte de la arquitectura inicial.
 - no se utilizan sesiones PHP;
 - los tokens de DMGOTRAVEL se emiten únicamente después de autenticar correctamente al usuario;
 - la política detallada de access tokens, refresh tokens, rotación y revocación se definirá antes de implementar Identity.
+
+> **Nota de implementación (v1):** Para mantener `Domain` libre de dependencias de framework (`BT-01-A02`), el módulo `Identity` se implementó con entidades de dominio propias, hashing seguro (`PasswordHasherService`), JWT RS256 con rotación/detección de reúso de refresh tokens y `GoogleOAuthService` (OAuth 2.0 + PKCE S256), sin acoplar el dominio a `Microsoft.AspNetCore.Identity`.
 
 ---
 
