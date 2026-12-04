@@ -155,11 +155,19 @@ function buildPreviewSession(actor: PreviewActorDescriptor): AuthSessionDto {
   };
 }
 
+const IS_PREVIEW_SESSION_ALLOWED =
+  import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
+
 function readInitialPreviewSession(): AuthSessionDto | null {
   if (typeof window === 'undefined') return null;
   try {
     // Limpia cualquier clave heredada que hubiese guardado tokens en versiones previas
     window.sessionStorage.removeItem(LEGACY_SESSION_STORAGE_KEY);
+
+    if (!IS_PREVIEW_SESSION_ALLOWED) {
+      window.sessionStorage.removeItem(PREVIEW_ACTOR_KEY);
+      return null;
+    }
 
     const raw = window.sessionStorage.getItem(PREVIEW_ACTOR_KEY);
     if (!raw) return null;
@@ -174,7 +182,7 @@ function readInitialPreviewSession(): AuthSessionDto | null {
 function persistPreviewActor(actor: PreviewActorDescriptor | null): void {
   if (typeof window === 'undefined') return;
   try {
-    if (actor) {
+    if (actor && IS_PREVIEW_SESSION_ALLOWED) {
       window.sessionStorage.setItem(PREVIEW_ACTOR_KEY, JSON.stringify(actor));
     } else {
       window.sessionStorage.removeItem(PREVIEW_ACTOR_KEY);

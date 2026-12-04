@@ -62,6 +62,10 @@ export const TravelerAccountPage: React.FC = () => {
     clearSessionLocally,
   } = useAuth();
   const { notifyError, notifySuccess } = useToast();
+  const allowDemoSimulation =
+    isDemoSession ||
+    ((import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true') &&
+      apiOnline === false);
 
   const activeSection = resolveSection(searchParams.get('section'));
 
@@ -115,7 +119,7 @@ export const TravelerAccountPage: React.FC = () => {
     }
     setLoadingRes(true);
     try {
-      if (apiOnline === false || isDemoSession) {
+      if (allowDemoSimulation) {
         const sliceStart = (targetPage - 1) * 10;
         const pageItems = demoReservations.slice(sliceStart, sliceStart + 10);
         setReservations(pageItems);
@@ -142,18 +146,25 @@ export const TravelerAccountPage: React.FC = () => {
         setTotalReservations(res.total);
         setHasNext(res.hasNext);
       }
-    } catch {
-      const sliceStart = (targetPage - 1) * 10;
-      setReservations(demoReservations.slice(sliceStart, sliceStart + 10));
-      setTotalReservations(demoReservations.length);
-      setHasNext(sliceStart + 10 < demoReservations.length);
+    } catch (err) {
+      if (allowDemoSimulation) {
+        const sliceStart = (targetPage - 1) * 10;
+        setReservations(demoReservations.slice(sliceStart, sliceStart + 10));
+        setTotalReservations(demoReservations.length);
+        setHasNext(sliceStart + 10 < demoReservations.length);
+      } else {
+        setReservations([]);
+        setTotalReservations(0);
+        setHasNext(false);
+        notifyError(err, 'No se pudieron cargar tus reservas');
+      }
     } finally {
       setLoadingRes(false);
     }
   };
 
   const loadProfile = async () => {
-    if (apiOnline === false || isDemoSession) {
+    if (allowDemoSimulation) {
       const demoProf: ProfileDto = {
         id: user?.id ?? 'demo-client-01',
         email: user?.email ?? 'valeria.quispe@viajero.pe',
@@ -182,17 +193,17 @@ export const TravelerAccountPage: React.FC = () => {
   useEffect(() => {
     void loadReservations(page);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, demoReservations, apiOnline, isDemoSession]);
+  }, [page, demoReservations, allowDemoSimulation]);
 
   useEffect(() => {
     void loadProfile();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [apiOnline, isDemoSession]);
+  }, [allowDemoSimulation]);
 
   const handleCancelReservation = async (res: ReservationDto) => {
     if (!canCustomerCancel(res.status)) return;
 
-    if (res.id.startsWith('demo-') || apiOnline === false || isDemoSession) {
+    if (res.id.startsWith('demo-') || allowDemoSimulation) {
       upsertDemoReservation({ ...res, status: 'cancelled', version: res.version + 1 });
       notifySuccess(`Reserva ${res.reservationNumber} cancelada`);
       return;
@@ -212,7 +223,7 @@ export const TravelerAccountPage: React.FC = () => {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (apiOnline === false || isDemoSession) {
+    if (allowDemoSimulation) {
       updateLocalUser({ fullName: fullName.trim() });
       setProfileVersion((v) => (v ?? 1) + 1);
       notifySuccess('Datos de contacto actualizados');
@@ -238,7 +249,7 @@ export const TravelerAccountPage: React.FC = () => {
 
   const handleEmailChangeRequest = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (apiOnline === false || isDemoSession) {
+    if (allowDemoSimulation) {
       setEmailRequested(true);
       notifySuccess('Enlace simulado enviado', 'Ingresa cualquier código para probar confirmación.');
       return;
@@ -255,7 +266,7 @@ export const TravelerAccountPage: React.FC = () => {
 
   const handleConfirmEmailChange = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (apiOnline === false || isDemoSession) {
+    if (allowDemoSimulation) {
       updateLocalUser({ email: newEmail.trim() || user?.email });
       setEmailRequested(false);
       notifySuccess('Correo actualizado en vista previa');
@@ -273,7 +284,7 @@ export const TravelerAccountPage: React.FC = () => {
 
   const handleClosure = async () => {
     setBlockers([]);
-    if (apiOnline === false || isDemoSession) {
+    if (allowDemoSimulation) {
       const activeRes = reservations.filter(
         (r) => r.status === 'pending' || r.status === 'confirmed'
       );

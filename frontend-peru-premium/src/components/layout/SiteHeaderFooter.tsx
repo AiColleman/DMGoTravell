@@ -220,7 +220,11 @@ export const PublicEditorialLayout: React.FC = () => {
             ) : apiOnline === false ? (
               <span className="inline-flex items-center gap-1.5 text-[#F2CB88] font-medium">
                 <WifiOff className="w-3.5 h-3.5" />
-                Modo exploración interactiva
+                {import.meta.env.DEV ||
+                import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true' ||
+                isDemoSession
+                  ? 'Modo exploración interactiva'
+                  : 'Reconectando servicio en línea'}
               </span>
             ) : (
               <span className="text-[#FAF7F2]/60">Conectando...</span>

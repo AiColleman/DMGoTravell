@@ -25,6 +25,7 @@ import {
   SHOWCASE_HOTELS_DETAIL,
 } from '../lib/peruCatalog';
 import { PeruPhoto } from '../components/ui/EditorialPrimitives';
+import { encodeIsoQrCode, gfMultiply } from '../lib/qrCode';
 import { authApi } from '../api/services';
 import { CORRELATION_HEADER_NAME, requestWithMeta } from '../api/httpClient';
 import { createCulqiCheckoutAdapter } from '../integrations/culqiCheckout';
@@ -51,6 +52,91 @@ describe('Viajes Perú Premium — Reglas de dominio y formateo PEN', () => {
     expect(text.startsWith('%PDF-1.4\n')).toBe(true);
     expect(text).toContain('xref\n');
     expect(text.trimEnd().endsWith('%%EOF')).toBe(true);
+  });
+
+  it('codifica códigos QR reales ISO/IEC 18004 con síndromes Reed-Solomon nulos y carga UTF-8 recuperable desde la matriz', () => {
+    const targetUrl = 'https://dmgotravel.com/checkout/9540dbde-c87f-4c42-b6eb-af1720c913bd';
+    const qr = encodeIsoQrCode(targetUrl);
+
+    // 68 bytes -> Versión 4-L (33x33 módulos, 100 codewords totales = 80 datos + 20 EC, 1 bloque)
+    expect(qr.version).toBe(4);
+    expect(qr.size).toBe(33);
+    expect(qr.codewords).toHaveLength(100);
+
+    // Prueba algebraica Reed-Solomon: evaluar el polinomio de 100 codewords en las 20 raíces 2^0 .. 2^19 da síndrome 0
+    let root = 1;
+    for (let k = 0; k < 20; k++) {
+      let syndrome = 0;
+      for (const byte of qr.codewords) {
+        syndrome = gfMultiply(syndrome, root) ^ byte;
+      }
+      expect(syndrome).toBe(0);
+      root = gfMultiply(root, 0x02);
+    }
+
+    // Decodificación directa desde los píxeles de qr.modules (leyendo máscara desde información de formato + zigzag ISO)
+    let fmtRead = 0;
+    for (let i = 0; i < 8; i++) {
+      if (qr.modules[8]![qr.size - 1 - i]) fmtRead |= 1 << i;
+    }
+    for (let i = 8; i < 15; i++) {
+      if (qr.modules[qr.size - 15 + i]![8]) fmtRead |= 1 << i;
+    }
+    const unmaskedFmt = fmtRead ^ 0x5412;
+    const ecLevelBits = (unmaskedFmt >>> 13) & 0b11;
+    const maskPattern = (unmaskedFmt >>> 10) & 0b111;
+    expect(ecLevelBits).toBe(0b01); // Nivel L
+
+    const isFunc = (r: number, c: number) => {
+      if (r <= 8 && c <= 8) return true;
+      if (r <= 8 && c >= qr.size - 8) return true;
+      if (r >= qr.size - 8 && c <= 8) return true;
+      if (r === 6 || c === 6) return true;
+      if (Math.abs(r - 26) <= 2 && Math.abs(c - 26) <= 2) return true; // Alineamiento V4 en (26,26)
+      return false;
+    };
+    const maskFn = (r: number, c: number) => {
+      switch (maskPattern) {
+        case 0: return (r + c) % 2 === 0;
+        case 1: return r % 2 === 0;
+        case 2: return c % 3 === 0;
+        case 3: return (r + c) % 3 === 0;
+        case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+        case 5: return ((r * c) % 2) + ((r * c) % 3) === 0;
+        case 6: return (((r * c) % 2) + ((r * c) % 3)) % 2 === 0;
+        default: return (((r + c) % 2) + ((r * c) % 3)) % 2 === 0;
+      }
+    };
+
+    const readBits: number[] = [];
+    for (let right = qr.size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      const upward = ((right + 1) & 2) === 0;
+      for (let vert = 0; vert < qr.size; vert++) {
+        const r = upward ? qr.size - 1 - vert : vert;
+        for (let j = 0; j < 2; j++) {
+          const c = right - j;
+          if (!isFunc(r, c)) {
+            const bit = qr.modules[r]![c]! !== maskFn(r, c);
+            readBits.push(bit ? 1 : 0);
+          }
+        }
+      }
+    }
+
+    const mode = (readBits[0]! << 3) | (readBits[1]! << 2) | (readBits[2]! << 1) | readBits[3]!;
+    expect(mode).toBe(0b0100); // Byte mode
+    let len = 0;
+    for (let i = 0; i < 8; i++) len = (len << 1) | readBits[4 + i]!;
+    expect(len).toBe(targetUrl.length);
+
+    const decodedBytes = new Uint8Array(len);
+    for (let b = 0; b < len; b++) {
+      let val = 0;
+      for (let i = 0; i < 8; i++) val = (val << 1) | readBits[12 + b * 8 + i]!;
+      decodedBytes[b] = val;
+    }
+    expect(new TextDecoder().decode(decodedBytes)).toBe(targetUrl);
   });
 
   it('formatea importes exactos en Soles Peruanos (PEN)', () => {
@@ -247,6 +333,131 @@ describe('Viajes Perú Premium — Navegación Editorial e Integración UI', () 
       (k) => window.sessionStorage.getItem(k) ?? ''
     );
     expect(allSessionValues.join(' ')).not.toContain('accessToken');
+  });
+
+  it('impide confirmar localmente una reserva real si el cobro en el backend falla o no responde', async () => {
+    window.sessionStorage.clear();
+    const originalFetch = globalThis.fetch;
+    const originalCulqi = window.Culqi;
+    const realResId = '9540dbde-c87f-4c42-b6eb-af1720c913bd';
+    const realResDto = {
+      id: realResId,
+      reservationNumber: 'R-57319084',
+      offerNameHint: 'Tour de ejemplo',
+      status: 'pending',
+      travelers: 1,
+      total: '240.00',
+      currency: 'PEN',
+      paymentDeadlineAt: new Date(Date.now() + 14 * 60 * 1000).toISOString(),
+      validationDeadlineAt: new Date(Date.now() + 19 * 60 * 1000).toISOString(),
+      version: 1,
+      departure: {
+        id: 'dep-real-01',
+        startDate: new Date(Date.now() + 72 * 3600 * 1000).toISOString(),
+        endDate: new Date(Date.now() + 96 * 3600 * 1000).toISOString(),
+        price: '240.00',
+        currency: 'PEN',
+        available: 8,
+      },
+      lodging: null,
+    };
+
+    window.Culqi = {
+      publicKey: 'pk_test_mock',
+      settings: () => {},
+      options: () => {},
+      open: () => {
+        window.Culqi!.token = { id: 'tkn_test_real_01', email: 'cliente.real@dmgotravel.com' };
+        window.culqi?.();
+      },
+      close: () => {},
+    };
+
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.includes('/health')) {
+        return new Response(JSON.stringify({ status: 'Healthy' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.includes('/api/v1/auth/login')) {
+        return new Response(
+          JSON.stringify({
+            accessToken: 'jwt_real_test_token',
+            expiresIn: 900,
+            user: {
+              id: 'usr-real-01',
+              email: 'cliente.real@dmgotravel.com',
+              fullName: 'Cliente Real',
+              role: 'client',
+              emailVerified: true,
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url.includes('/payments')) {
+        return new Response(
+          JSON.stringify({
+            code: 'payment_gateway_unavailable',
+            title: 'Error de pasarela',
+            detail: 'Backend de cobros no disponible',
+            status: 422,
+          }),
+          { status: 422, headers: { 'Content-Type': 'application/problem+json' } }
+        );
+      }
+      if (url.endsWith(`/api/v1/reservations/${realResId}`) && (!init?.method || init.method === 'GET')) {
+        return new Response(JSON.stringify(realResDto), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json', ETag: '"v1"' },
+        });
+      }
+      if (url.includes('/api/v1/reservations')) {
+        return new Response(
+          JSON.stringify({
+            items: [realResDto],
+            total: 1,
+            page: 1,
+            pageSize: 10,
+            hasNext: false,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(JSON.stringify({}), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }) as typeof fetch;
+
+    try {
+      renderAt('/acceso?mode=login');
+      fireEvent.change(await screen.findByLabelText(/Correo electrónico/i), {
+        target: { value: 'cliente.real@dmgotravel.com' },
+      });
+      fireEvent.change(screen.getByLabelText(/^Contraseña$/i), {
+        target: { value: 'ClaveSegura123!' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /^Iniciar sesión$/ }));
+
+      const payNowLink = await screen.findByRole('link', { name: /Pagar ahora/i });
+      fireEvent.click(payNowLink);
+
+      const submitPayBtn = await screen.findByRole('button', { name: /Tokenizar y Pagar/i });
+      fireEvent.submit(submitPayBtn.closest('form')!);
+
+      expect(
+        await screen.findByText(/Backend de cobros no disponible/i, {}, { timeout: 3000 })
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/¡Tu experiencia en Perú está confirmada!/i)
+      ).not.toBeInTheDocument();
+    } finally {
+      globalThis.fetch = originalFetch;
+      window.Culqi = originalCulqi;
+    }
   });
 
   it('cumple ADR-009, ADR-015 y AC09: ruta Google OAuth 2.0 y propagación de X-Correlation-Id', async () => {

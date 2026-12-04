@@ -1,4 +1,4 @@
-Ñ## .NET
+## .NET
 bin/
 obj/
 App_Data/
@@ -25,6 +25,7 @@ playwright/.cache/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+*.log
 
 ## Docker & Local DB
 postgres_data/

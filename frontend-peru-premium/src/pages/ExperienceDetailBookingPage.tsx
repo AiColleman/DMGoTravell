@@ -519,7 +519,12 @@ export const ExperienceDetailBookingPage: React.FC<{ forcedType?: CatalogApiType
       return;
     }
 
-    if (apiOnline === false || isDemoSession) {
+    const allowDemoSimulation =
+      isDemoSession ||
+      ((import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true') &&
+        apiOnline === false);
+
+    if (allowDemoSimulation) {
       const demoId = `demo-res-${Date.now().toString().slice(-5)}`;
       const newDemoRes: ReservationDto = {
         id: demoId,

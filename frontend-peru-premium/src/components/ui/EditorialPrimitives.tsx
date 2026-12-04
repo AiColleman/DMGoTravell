@@ -38,6 +38,7 @@ import {
   PERU_ASSETS,
   resolveMediaUrl,
 } from '../../lib/peruCatalog';
+import { encodeIsoQrCode } from '../../lib/qrCode';
 import type { CatalogOfferDto, HotelPublicItemDto, ReservationDto } from '../../types/api';
 
 export const BrandLogo: React.FC<{ inverse?: boolean }> = ({ inverse = false }) => (
@@ -1228,53 +1229,6 @@ export const LightboxExpandBadge: React.FC<{ onClick: () => void; total: number 
   </button>
 );
 
-/**
- * Genera una matriz QR estilizada y determinista de 21x21 con los 3 patrones de posición estándar
- * a partir del código oficial de reserva para el Pase Oficial de Viaje.
- */
-function buildDeterministicQrMatrix(seedText: string): boolean[][] {
-  const size = 21;
-  const grid: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
-
-  const placeFinder = (r0: number, c0: number) => {
-    for (let r = 0; r < 7; r++) {
-      for (let c = 0; c < 7; c++) {
-        const isBorder = r === 0 || r === 6 || c === 0 || c === 6;
-        const isInner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-        grid[r0 + r]![c0 + c] = isBorder || isInner;
-      }
-    }
-  };
-
-  placeFinder(0, 0);
-  placeFinder(0, size - 7);
-  placeFinder(size - 7, 0);
-
-  const isReserved = (r: number, c: number) =>
-    (r < 8 && c < 8) || (r < 8 && c >= size - 8) || (r >= size - 8 && c < 8);
-
-  let hash = 2166136261;
-  for (let i = 0; i < seedText.length; i++) {
-    hash ^= seedText.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      if (isReserved(r, c)) continue;
-      if (r === 6 || c === 6) {
-        grid[r]![c] = (r + c) % 2 === 0;
-        continue;
-      }
-      hash ^= (r * 31 + c * 17) & 0xff;
-      hash = Math.imul(hash, 16777619);
-      grid[r]![c] = ((hash >>> 3) & 1) === 1;
-    }
-  }
-
-  return grid;
-}
-
 export interface ReservationTravelVoucherProps {
   reservation: ReservationDto;
   travelerName?: string | null;
@@ -1288,13 +1242,18 @@ export const ReservationTravelVoucher: React.FC<ReservationTravelVoucherProps> =
   travelerEmail,
   providerReference,
 }) => {
-  const qrMatrix = React.useMemo(
-    () =>
-      buildDeterministicQrMatrix(
-        `DMGOTRAVEL|${reservation.reservationNumber}|${reservation.id}|${reservation.total}`
-      ),
-    [reservation.reservationNumber, reservation.id, reservation.total]
-  );
+  const qrDataPayload = React.useMemo(() => {
+    const origin =
+      typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : 'https://dmgotravel.com';
+    if (reservation.id.startsWith('demo-')) {
+      return `${origin}/cuenta?orden=${encodeURIComponent(reservation.reservationNumber)}`;
+    }
+    return `${origin}/checkout/${encodeURIComponent(reservation.id)}`;
+  }, [reservation.id, reservation.reservationNumber]);
+
+  const qrEncoded = React.useMemo(() => encodeIsoQrCode(qrDataPayload), [qrDataPayload]);
 
   const handleDownloadPdf = () => {
     const lines: string[] = [
@@ -1473,17 +1432,24 @@ export const ReservationTravelVoucher: React.FC<ReservationTravelVoucherProps> =
           </div>
         </div>
 
-        {/* Talón derecho con QR vectorial verificable */}
+        {/* Talón derecho con QR real ISO/IEC 18004 escaneable */}
         <div className="lg:col-span-3 border-t lg:border-t-0 lg:border-l border-dashed border-[#D2C4AE] bg-[#FAF7F2] p-5 flex flex-col items-center justify-center text-center gap-2.5">
-          <div className="p-2.5 rounded-xl bg-white border border-[#DFD4C3] shadow-2xs">
+          <div className="p-2 rounded-xl bg-white border border-[#DFD4C3] shadow-2xs">
             <svg
-              viewBox="0 0 21 21"
+              viewBox={`-4 -4 ${qrEncoded.size + 8} ${qrEncoded.size + 8}`}
+              shapeRendering="crispEdges"
               className="w-28 h-28 text-[#12232E]"
               role="img"
-              aria-label={`Código QR de verificación para orden ${reservation.reservationNumber}`}
+              aria-label={`Código QR escaneable de la orden ${reservation.reservationNumber}`}
             >
-              <rect width="21" height="21" fill="#FFFFFF" />
-              {qrMatrix.map((row, rIdx) =>
+              <rect
+                x={-4}
+                y={-4}
+                width={qrEncoded.size + 8}
+                height={qrEncoded.size + 8}
+                fill="#FFFFFF"
+              />
+              {qrEncoded.modules.map((row, rIdx) =>
                 row.map((cell, cIdx) =>
                   cell ? (
                     <rect
@@ -1504,7 +1470,7 @@ export const ReservationTravelVoucher: React.FC<ReservationTravelVoucherProps> =
               #{reservation.reservationNumber}
             </span>
             <span className="text-[10px] text-[#5C6B73] block">
-              Presentar en embarque o recepción
+              Escanea o presenta en embarque
             </span>
           </div>
         </div>

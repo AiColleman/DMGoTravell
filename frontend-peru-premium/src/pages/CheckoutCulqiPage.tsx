@@ -43,6 +43,10 @@ export const CheckoutCulqiPage: React.FC = () => {
   const navigate = useNavigate();
   const { user, apiOnline, isDemoSession, demoReservations, upsertDemoReservation } = useAuth();
   const { notifyError, notifySuccess } = useToast();
+  const allowDemoSimulation =
+    isDemoSession ||
+    ((import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true') &&
+      apiOnline === false);
 
   const culqiAdapter = useMemo(() => createCulqiCheckoutAdapter(), []);
 
@@ -74,7 +78,7 @@ export const CheckoutCulqiPage: React.FC = () => {
     (async () => {
       setLoading(true);
       try {
-        if (reservationId.startsWith('demo-') || apiOnline === false || isDemoSession) {
+        if (reservationId.startsWith('demo-') || allowDemoSimulation) {
           const found = demoReservations.find((r) => r.id === reservationId) ?? demoReservations[0];
           if (active && found) setReservation(found);
         } else {
@@ -91,7 +95,7 @@ export const CheckoutCulqiPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [reservationId, apiOnline, isDemoSession, demoReservations, notifyError]);
+  }, [reservationId, allowDemoSimulation, demoReservations, notifyError]);
 
   const handleMethodChange = (next: PaymentMethodType) => {
     setMethod(next);
@@ -102,6 +106,17 @@ export const CheckoutCulqiPage: React.FC = () => {
   const handleStartPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reservation) return;
+
+    const isDemoOrder = reservation.id.startsWith('demo-') || allowDemoSimulation;
+    if (!isDemoOrder && !culqiAdapter.publicKeyConfigured && !import.meta.env.DEV) {
+      notifyError(
+        new Error(
+          'La pasarela de pagos Culqi aún no tiene clave pública activa en este entorno. Contáctanos por WhatsApp para asistirte.'
+        ),
+        'Pasarela de pago no configurada'
+      );
+      return;
+    }
 
     setProcessing(true);
     setProcessingStep(0);
@@ -117,8 +132,8 @@ export const CheckoutCulqiPage: React.FC = () => {
       });
       setLastToken(tokenized);
 
-      // 2. Modo Vista Previa cuando la API local no está levantada
-      if (reservation.id.startsWith('demo-') || apiOnline === false || isDemoSession) {
+      // 2. Modo Vista Previa exclusivamente para órdenes o entornos de demostración/desarrollo
+      if (isDemoOrder) {
         const confirmedRes: ReservationDto = {
           ...reservation,
           status: 'confirmed',
@@ -204,7 +219,7 @@ export const CheckoutCulqiPage: React.FC = () => {
   const handleCancelPending = async () => {
     if (!reservation || !canCustomerCancel(reservation.status)) return;
 
-    if (reservation.id.startsWith('demo-') || apiOnline === false || isDemoSession) {
+    if (reservation.id.startsWith('demo-') || allowDemoSimulation) {
       const cancelled = { ...reservation, status: 'cancelled', version: reservation.version + 1 };
       setReservation(cancelled);
       upsertDemoReservation(cancelled);
