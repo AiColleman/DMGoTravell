@@ -1707,6 +1707,31 @@ namespace DMGoTravel.Infrastructure.Persistence.Migrations
                     b.ToTable("reservation_offer_snapshot", (string)null);
                 });
 
+            modelBuilder.Entity("DMGoTravel.Infrastructure.Persistence.DataProtection.DataProtectionKeyRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FriendlyName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Xml")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("data_protection_key", (string)null);
+                });
+
             modelBuilder.Entity("DMGoTravel.Infrastructure.Persistence.Idempotency.IdempotencyRecord", b =>
                 {
                     b.Property<long>("Id")

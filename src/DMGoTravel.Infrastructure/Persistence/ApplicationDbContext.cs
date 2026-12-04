@@ -10,6 +10,7 @@ using DMGoTravel.Domain.Modules.Notifications;
 using DMGoTravel.Domain.Modules.Payments;
 using DMGoTravel.Domain.Modules.Reports;
 using DMGoTravel.Domain.Modules.Reservations;
+using DMGoTravel.Infrastructure.Persistence.DataProtection;
 using DMGoTravel.Infrastructure.Persistence.Idempotency;
 using Microsoft.EntityFrameworkCore;
 
@@ -76,6 +77,9 @@ public class ApplicationDbContext : DbContext, IUnitOfWork
 
     // Mobility
     public DbSet<MobilityItem> MobilityItems => Set<MobilityItem>();
+
+    // ASP.NET Core Data Protection (anillo de claves persistente fuera del disco efímero)
+    public DbSet<DataProtectionKeyRecord> DataProtectionKeys => Set<DataProtectionKeyRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

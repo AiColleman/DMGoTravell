@@ -6,11 +6,14 @@ using DMGoTravel.Application.Common.Interfaces;
 using DMGoTravel.Infrastructure;
 using DMGoTravel.Infrastructure.Auth;
 using DMGoTravel.Infrastructure.Persistence;
+using DMGoTravel.Infrastructure.Persistence.DataProtection;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -39,12 +42,32 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 
-// Las claves de protección de datos se guardan en App_Data, fuera de Git.
-var dataProtectionKeysPath = Path.Combine(builder.Environment.ContentRootPath, "App_Data", "keys");
-Directory.CreateDirectory(dataProtectionKeysPath);
-builder.Services.AddDataProtection()
-    .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath))
+// Data Protection: en Development las claves se guardan en App_Data (fuera de Git);
+// fuera de Development se persisten en PostgreSQL porque el disco de Render es efímero.
+var dataProtectionBuilder = builder.Services.AddDataProtection()
     .SetApplicationName("DMGoTravel");
+
+if (builder.Environment.IsDevelopment())
+{
+    var dataProtectionKeysPath = Path.Combine(builder.Environment.ContentRootPath, "App_Data", "keys");
+    Directory.CreateDirectory(dataProtectionKeysPath);
+    dataProtectionBuilder.PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
+}
+else
+{
+    builder.Services.AddSingleton<IConfigureOptions<KeyManagementOptions>>(sp =>
+        new ConfigureOptions<KeyManagementOptions>(options =>
+            options.XmlRepository = new EfCoreDataProtectionXmlRepository(
+                sp.GetRequiredService<IServiceScopeFactory>())));
+}
+
+// Fuera de Development los secretos de webhooks son obligatorios: sin ellos se usarían
+// valores de desarrollo conocidos y cualquiera podría falsificar eventos de Culqi o Resend.
+if (!builder.Environment.IsDevelopment())
+{
+    EnsureProductionSecret(builder.Configuration, "Culqi:WebhookSecret");
+    EnsureProductionSecret(builder.Configuration, "Resend:WebhookSecret");
+}
 
 // Registro de capas de Clean Architecture
 builder.Services.AddApplication();
@@ -241,6 +264,31 @@ if (shouldAutoMigrate)
         app.Logger.LogWarning(
             ex,
             "No se pudieron aplicar migraciones o sembrar datos iniciales. Verifique PostgreSQL.");
+    }
+}
+
+if (!app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    try
+    {
+        await AdminBootstrapper.EnsureAdminAsync(scope.ServiceProvider, app.Configuration, app.Logger);
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "No se pudo crear la cuenta administrativa inicial (AdminBootstrap).");
+    }
+}
+
+static void EnsureProductionSecret(IConfiguration configuration, string key)
+{
+    var value = configuration[key];
+    if (string.IsNullOrWhiteSpace(value) ||
+        value.StartsWith("whsec_dev_", StringComparison.OrdinalIgnoreCase) ||
+        value.Contains("sample", StringComparison.OrdinalIgnoreCase))
+    {
+        throw new InvalidOperationException(
+            $"{key} es obligatorio fuera de Development (variable de entorno {key.Replace(":", "__")}).");
     }
 }
 
