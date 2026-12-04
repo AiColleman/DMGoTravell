@@ -46,6 +46,10 @@ public sealed class JwtKeyProvider : IDisposable
             pem = File.ReadAllText(keyPath);
         }
 
+        pem = pem.Replace("\\r\\n", "\n", StringComparison.Ordinal)
+            .Replace("\\n", "\n", StringComparison.Ordinal)
+            .Trim();
+
         _rsa = RSA.Create();
         _rsa.ImportFromPem(pem);
     }
