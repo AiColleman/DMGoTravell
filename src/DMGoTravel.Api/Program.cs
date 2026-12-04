@@ -278,6 +278,17 @@ if (!app.Environment.IsDevelopment())
     {
         app.Logger.LogError(ex, "No se pudo crear la cuenta administrativa inicial (AdminBootstrap).");
     }
+
+    try
+    {
+        await DevelopmentDataSeeder.SeedOfficialHotelsCatalogAsync(
+            scope.ServiceProvider,
+            useStaticFrontendAssets: true);
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "No se pudo sembrar el catálogo oficial de hoteles aliados en producción.");
+    }
 }
 
 static void EnsureProductionSecret(IConfiguration configuration, string key)

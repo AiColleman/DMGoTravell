@@ -440,8 +440,30 @@ public static class DevelopmentDataSeeder
 
         if (includeOfficialHotelsCatalog)
         {
-            await SeedOfficialHotelsCatalogAsync(db, mediaStorage, clock, now, cancellationToken);
+            await SeedOfficialHotelsCatalogAsync(db, mediaStorage, clock, now, useStaticFrontendAssets: false, cancellationToken);
         }
+    }
+
+    /// <summary>
+    /// Siembra de forma idempotente el catálogo oficial de los 9 hoteles aliados de DM GO TRAVEL en Ayacucho,
+    /// sus 53 tipos de habitación, galería multimedia, inventario por noches y propuestas de alojamiento
+    /// vinculadas a las salidas futuras activas (tours y paquetes).
+    /// </summary>
+    public static async Task SeedOfficialHotelsCatalogAsync(
+        IServiceProvider services,
+        bool useStaticFrontendAssets = false,
+        CancellationToken cancellationToken = default)
+    {
+        var db = services.GetRequiredService<ApplicationDbContext>();
+        var clock = services.GetRequiredService<IDateTimeProvider>();
+        var mediaStorage = useStaticFrontendAssets ? null : services.GetService<IMediaStorage>();
+        await SeedOfficialHotelsCatalogAsync(
+            db,
+            mediaStorage,
+            clock,
+            clock.UtcNow,
+            useStaticFrontendAssets,
+            cancellationToken);
     }
 
     private static async Task SeedOfficialHotelsCatalogAsync(
@@ -449,6 +471,7 @@ public static class DevelopmentDataSeeder
         IMediaStorage? mediaStorage,
         IDateTimeProvider clock,
         DateTime nowUtc,
+        bool useStaticFrontendAssets,
         CancellationToken cancellationToken)
     {
         // 1. Si existen hoteles ficticios heredados en una base de desarrollo previa, desactivarlos
@@ -551,17 +574,49 @@ public static class DevelopmentDataSeeder
         }
 
         var todayPeru = clock.TodayInPeru;
-        var activeTourDepartures = newlyCreatedHotelGuids.Count > 0
-            ? await db.TourDepartures
-                .AsNoTracking()
-                .Join(
-                    db.Offers.AsNoTracking().Where(o => o.IsActive && o.DeletedAtUtc == null && o.Type == OfferType.Tour),
-                    d => d.OfferId,
-                    o => o.Id,
-                    (d, _) => d)
-                .Where(d => d.IsActive && d.DeletedAtUtc == null && d.StartsAtUtc > nowUtc)
-                .ToListAsync(cancellationToken)
-            : [];
+        var activeDepartures = await db.TourDepartures
+            .AsNoTracking()
+            .Join(
+                db.Offers.AsNoTracking().Where(o => o.IsActive && o.DeletedAtUtc == null),
+                d => d.OfferId,
+                o => o.Id,
+                (d, o) => new { Departure = d, OfferType = o.Type })
+            .Where(x => x.Departure.IsActive && x.Departure.DeletedAtUtc == null && x.Departure.StartsAtUtc > nowUtc)
+            .ToListAsync(cancellationToken);
+
+        var maxInventoryDate = todayPeru.AddDays(45);
+        foreach (var item in activeDepartures)
+        {
+            var depEndPeru = ToPeruDate(item.Departure.EndsAtUtc).AddDays(7);
+            if (depEndPeru > maxInventoryDate)
+            {
+                maxInventoryDate = depEndPeru;
+            }
+        }
+
+        var officialHotelIds = officialHotelEntities.Values.Select(h => h.Id).ToList();
+        var officialRoomTypeIds = officialHotelEntities.Values
+            .SelectMany(h => h.RoomTypes)
+            .Select(r => r.Id)
+            .ToList();
+
+        var existingProposalPairs = await db.LodgingProposals
+            .AsNoTracking()
+            .Where(p => officialHotelIds.Contains(p.HotelId))
+            .Select(p => new { p.DepartureId, p.HotelId })
+            .ToListAsync(cancellationToken);
+        var existingProposalSet = existingProposalPairs
+            .Select(x => (x.DepartureId, x.HotelId))
+            .ToHashSet();
+
+        var existingInventoryPairs = await db.RoomInventoryNights
+            .AsNoTracking()
+            .Where(n => officialRoomTypeIds.Contains(n.RoomTypeId) && n.StayDate >= todayPeru.AddDays(1) && n.StayDate <= maxInventoryDate)
+            .Select(n => new { n.RoomTypeId, n.StayDate })
+            .ToListAsync(cancellationToken);
+        var existingInventorySet = existingInventoryPairs
+            .Select(x => (x.RoomTypeId, x.StayDate))
+            .ToHashSet();
 
         var hasCatalogAdditions = false;
 
@@ -573,25 +628,39 @@ public static class DevelopmentDataSeeder
                 continue;
             }
 
-            var isNewlyCreated = newlyCreatedHotelGuids.Contains(hotelGuid);
-
             foreach (var imgDef in def.HotelImages)
             {
                 var assetGuid = Guid.Parse(imgDef.AssetPublicId);
                 if (!existingMediaPublicIds.Contains(assetGuid))
                 {
-                    var bytes = LoadPhotoBytes(imgDef.FileName);
-                    var key = $"hotels/{hotel.PublicId:N}/seed-{imgDef.Position}-{imgDef.FileName}";
-                    if (mediaStorage is not null)
+                    string key;
+                    string url;
+                    long fileSizeBytes;
+
+                    if (useStaticFrontendAssets)
                     {
-                        await mediaStorage.SaveAsync(key, bytes, "image/jpeg", cancellationToken);
+                        key = $"assets/hotels/{imgDef.FileName}";
+                        url = $"/assets/hotels/{imgDef.FileName}";
+                        fileSizeBytes = 102400;
+                    }
+                    else
+                    {
+                        var bytes = LoadPhotoBytes(imgDef.FileName);
+                        key = $"hotels/{hotel.PublicId:N}/seed-{imgDef.Position}-{imgDef.FileName}";
+                        if (mediaStorage is not null)
+                        {
+                            await mediaStorage.SaveAsync(key, bytes, "image/jpeg", cancellationToken);
+                        }
+
+                        url = $"/api/v1/media/{assetGuid}";
+                        fileSizeBytes = bytes.Length;
                     }
 
                     db.MediaAssets.Add(MediaAsset.CreateForHotel(
                         key,
-                        $"/api/v1/media/{assetGuid}",
+                        url,
                         "image/jpeg",
-                        bytes.Length,
+                        fileSizeBytes,
                         imgDef.Role,
                         imgDef.Position,
                         hotel.Id,
@@ -615,18 +684,34 @@ public static class DevelopmentDataSeeder
                 var rmAssetGuid = Guid.Parse(rmDef.PhotoAssetPublicId);
                 if (!existingMediaPublicIds.Contains(rmAssetGuid))
                 {
-                    var rmBytes = LoadPhotoBytes(rmDef.FictivePhotoFile);
-                    var rmKey = $"hotels/{hotel.PublicId:N}/room-types/{rmEntity.PublicId:N}/seed-{rmDef.FictivePhotoFile}";
-                    if (mediaStorage is not null)
+                    string rmKey;
+                    string rmUrl;
+                    long rmFileSizeBytes;
+
+                    if (useStaticFrontendAssets)
                     {
-                        await mediaStorage.SaveAsync(rmKey, rmBytes, "image/jpeg", cancellationToken);
+                        rmKey = $"assets/hotels/{rmDef.FictivePhotoFile}";
+                        rmUrl = $"/assets/hotels/{rmDef.FictivePhotoFile}";
+                        rmFileSizeBytes = 102400;
+                    }
+                    else
+                    {
+                        var rmBytes = LoadPhotoBytes(rmDef.FictivePhotoFile);
+                        rmKey = $"hotels/{hotel.PublicId:N}/room-types/{rmEntity.PublicId:N}/seed-{rmDef.FictivePhotoFile}";
+                        if (mediaStorage is not null)
+                        {
+                            await mediaStorage.SaveAsync(rmKey, rmBytes, "image/jpeg", cancellationToken);
+                        }
+
+                        rmUrl = $"/api/v1/media/{rmAssetGuid}";
+                        rmFileSizeBytes = rmBytes.Length;
                     }
 
                     db.MediaAssets.Add(MediaAsset.CreateForRoomType(
                         rmKey,
-                        $"/api/v1/media/{rmAssetGuid}",
+                        rmUrl,
                         "image/jpeg",
-                        rmBytes.Length,
+                        rmFileSizeBytes,
                         "main",
                         1,
                         hotel.Id,
@@ -638,35 +723,42 @@ public static class DevelopmentDataSeeder
                     hasCatalogAdditions = true;
                 }
 
-                if (isNewlyCreated)
+                for (var stayDate = todayPeru.AddDays(1); stayDate <= maxInventoryDate; stayDate = stayDate.AddDays(1))
                 {
-                    for (var dayOffset = 1; dayOffset <= 45; dayOffset++)
+                    if (existingInventorySet.Add((rmEntity.Id, stayDate)))
                     {
                         db.RoomInventoryNights.Add(
-                            new RoomInventoryNight(rmEntity.Id, todayPeru.AddDays(dayOffset), quantityTotal: 5));
+                            new RoomInventoryNight(rmEntity.Id, stayDate, quantityTotal: 5));
+                        hasCatalogAdditions = true;
                     }
-
-                    hasCatalogAdditions = true;
                 }
             }
 
-            if (isNewlyCreated)
+            foreach (var item in activeDepartures)
             {
-                foreach (var dep in activeTourDepartures)
+                var dep = item.Departure;
+                var checkIn = ToPeruDate(dep.StartsAtUtc);
+                if (checkIn < todayPeru)
                 {
-                    var checkIn = DateOnly.FromDateTime(dep.StartsAtUtc);
-                    if (checkIn < todayPeru)
-                    {
-                        continue;
-                    }
-
-                    db.LodgingProposals.Add(new LodgingProposal(
-                        dep.Id,
-                        hotel.Id,
-                        checkIn,
-                        checkIn.AddDays(1)));
-                    hasCatalogAdditions = true;
+                    continue;
                 }
+
+                if (!existingProposalSet.Add((dep.Id, hotel.Id)))
+                {
+                    continue;
+                }
+
+                var endDatePeru = ToPeruDate(dep.EndsAtUtc);
+                var checkOut = item.OfferType == OfferType.Package && endDatePeru > checkIn
+                    ? endDatePeru
+                    : checkIn.AddDays(1);
+
+                db.LodgingProposals.Add(new LodgingProposal(
+                    dep.Id,
+                    hotel.Id,
+                    checkIn,
+                    checkOut));
+                hasCatalogAdditions = true;
             }
         }
 
@@ -675,6 +767,9 @@ public static class DevelopmentDataSeeder
             await db.SaveChangesAsync(cancellationToken);
         }
     }
+
+    private static DateOnly ToPeruDate(DateTime utcDateTime) =>
+        DateOnly.FromDateTime(DateTime.SpecifyKind(utcDateTime, DateTimeKind.Utc).AddHours(-5));
 
     private static string? LocateFrontendHotelsAssetsDir()
     {
