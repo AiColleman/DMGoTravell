@@ -97,9 +97,7 @@ public sealed class SliceEndToEndTests : ApiTestBase
             user.AccessToken,
             packageDepartureId,
             travelers: 1);
-        packageReservation.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        var packageProblem = await ReadJsonAsync(packageReservation);
-        packageProblem.GetProperty("code").GetString().Should().Be("reservation_unavailable");
+        packageReservation.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var (_, tourDepartureId) = await GetTourAsync();
         var incompleteLodging = await CreateReservationAsync(

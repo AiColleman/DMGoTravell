@@ -120,11 +120,12 @@ public sealed class CreateReservationCommandHandler : IRequestHandler<CreateRese
         }
 
         var offer = await _offers.GetByIdAsync(departure.OfferId, cancellationToken);
-        if (offer is null || !offer.IsActive || offer.Type != OfferType.Tour)
+        if (offer is null || !offer.IsActive || offer.DeletedAtUtc is not null ||
+            (offer.Type != OfferType.Tour && offer.Type != OfferType.Package))
         {
             throw new ConflictAppException(
                 "reservation_unavailable",
-                "La oferta no está disponible para reserva en esta entrega.");
+                "La oferta no está disponible para reserva.");
         }
 
         var snapshot = new ReservationOfferSnapshot(

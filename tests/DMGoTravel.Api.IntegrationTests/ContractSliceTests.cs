@@ -145,10 +145,13 @@ public sealed class ContractSliceTests : ApiTestBase
 
         var (_, packageDepartureId) = await GetPackageAsync();
         var package = await CreateReservationAsync(user.AccessToken, packageDepartureId, travelers: 1);
-        package.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        var packageProblem = await ReadJsonAsync(package);
-        packageProblem.GetProperty("code").GetString().Should().Be("reservation_unavailable");
-        packageProblem.GetProperty("status").GetInt32().Should().Be(409);
+        package.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var overCapacity = await CreateReservationAsync(user.AccessToken, packageDepartureId, travelers: 999);
+        overCapacity.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var overCapacityProblem = await ReadJsonAsync(overCapacity);
+        overCapacityProblem.GetProperty("code").GetString().Should().Be("reservation_unavailable");
+        overCapacityProblem.GetProperty("status").GetInt32().Should().Be(409);
     }
 
     [Fact(DisplayName = "CT-06: una versión obsoleta devuelve stale_version")]
